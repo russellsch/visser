@@ -1,0 +1,9 @@
+node_modules/
+dist/
+reports/
+.cache/
+.visser/toolchains/
+.visser/output/
+.visser/cache/
+.visser/registry.json
+.visser/edit-locks/

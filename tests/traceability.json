@@ -1,0 +1,807 @@
+{
+  "schema": "visser-traceability/1",
+  "note": "Maps requirements (\u00a72.2) and acceptance tests (\u00a718) to test tags and the phase that must cover them. status 'covered' means every tag must appear in a passing test in reports/vitest-junit.xml; 'partial' is the same check plus a note on what remains; 'planned' has no tests yet.",
+  "entries": [
+    {
+      "id": "HASH-VECTORS",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@R18"
+      ],
+      "note": "95 cross-language vectors; scripts/check-contracts.mjs reruns the Python implementation."
+    },
+    {
+      "id": "R01",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@R01"
+      ],
+      "note": "Markdown projection for every family, and no-JavaScript reading of every example (chromium-nojs)."
+    },
+    {
+      "id": "R02",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@R02"
+      ],
+      "note": "Frontmatter docId schema, duplicate-ID rejection, ID stability under moves, a fork (copy) that gets a new docId and keeps target IDs, and retire (deletion) that resolves deleted."
+    },
+    {
+      "id": "R03",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@R03"
+      ],
+      "note": "Every target kind across the examples (32 kinds, including figure) is selected in reference mode and resolves exact through the CLI."
+    },
+    {
+      "id": "R04",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@R04"
+      ],
+      "note": "Edges and nodes open labelled details with evidence from the SVG and from the relationship list (browser journeys)."
+    },
+    {
+      "id": "R05",
+      "phase": 1,
+      "status": "partial",
+      "tags": [
+        "@R05"
+      ],
+      "note": "Definition tooltip on hover/focus and tap-to-open. Real touch-device review is a human gate."
+    },
+    {
+      "id": "R06",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@R06"
+      ],
+      "note": "Narrow and no-JS views carry the same target and relationship sets as the model for every example, including order, branch, and exclusivity data."
+    },
+    {
+      "id": "R07",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@R07"
+      ],
+      "note": "Committed capture ignores a dirty working tree; working-tree captures are labelled and compared as working-tree matches; example and link-only sources; unavailable origins and hostile repositories (replace refs, partial clones, gitfiles, alternates) fail closed."
+    },
+    {
+      "id": "R08",
+      "phase": 4,
+      "status": "covered",
+      "tags": [
+        "@R08"
+      ],
+      "note": "scripts/check-offline.mjs proves network isolation under unshare -rn, then runs init, check, build, both exports, and serve over loopback."
+    },
+    {
+      "id": "R09",
+      "phase": 4,
+      "status": "covered",
+      "tags": [
+        "@R09"
+      ],
+      "note": "User and repository scopes; two repositories resolve one user installation through the shim; trust gate for repository toolchains; strict release verification."
+    },
+    {
+      "id": "R10",
+      "phase": 4,
+      "status": "covered",
+      "tags": [
+        "@R10"
+      ],
+      "note": "Reproducible release archive, strict ustar reader, install --from-release against local HTTPS servers with a test CA, site export with relative URLs, and the browser journeys against a /visser-demo/ subpath export on a static server. Real GitHub hosts are not tested (no network)."
+    },
+    {
+      "id": "R11",
+      "phase": 5,
+      "status": "covered",
+      "tags": [
+        "@R11"
+      ],
+      "note": "Variables, functions, if/partial, raw HTML, and unknown tags are rejected before transform. An untrusted extension whose build entry writes a sentinel never runs (build, export, check, fallback build, inspect)."
+    },
+    {
+      "id": "R12",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@R12"
+      ],
+      "note": "Packets resolve by doc ID and target ID; renamed folders, forged hints, and the browser-copied packet resolve through the CLI."
+    },
+    {
+      "id": "R13",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@R13"
+      ],
+      "note": "Stale packets refuse guarded writes; refresh is required; concurrent-writer check before rename (T20)."
+    },
+    {
+      "id": "R14",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@R14"
+      ],
+      "note": "Desktop HTML, narrow view, no-JS view, and the Markdown projection derive the same target and relationship tuples."
+    },
+    {
+      "id": "R15",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@R15"
+      ],
+      "note": "Extensions expose source-visible part targets, a text fallback, and schema-checked attributes; output passes the core SVG allowlist. Parts have no relationship tuples in v1, and there is no browser test of an extension page."
+    },
+    {
+      "id": "R16",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@R16"
+      ],
+      "note": "format.md snippets and catalogue templates compile; guides match the tag rules; check --review flags every bad editorial fixture and no good one. The human comprehension trial is prepared but not run (docs/validation/comprehension-trial.md), so this stays partial."
+    },
+    {
+      "id": "R17",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@R17"
+      ],
+      "note": "Manifest-only server: GET/HEAD only, Host allowlist, no source or guessed paths, encoded traversal rejected."
+    },
+    {
+      "id": "R18",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@R18"
+      ],
+      "note": "Source revision, build ID, canonical JSON, and cross-language vectors."
+    },
+    {
+      "id": "R19",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@R19"
+      ],
+      "note": "ids assign, guarded replace, retire, and capture keep every other target ID and body hash; frontmatter edits keep every other key."
+    },
+    {
+      "id": "R20",
+      "phase": 4,
+      "status": "covered",
+      "tags": [
+        "@R20"
+      ],
+      "note": "Public export refuses private documents, unlisted source repositories, and development builds; Mermaid comments are removed from pages and document.md."
+    },
+    {
+      "id": "BUDGETS",
+      "phase": 5,
+      "status": "covered",
+      "tags": [
+        "@BUDGETS"
+      ],
+      "note": "Section 2.3 size and count gates (reader.js, reader.css, per-document JS, release browser assets, skill size, graph caps) on a 5,000-word reference fixture, and gzip in serve. Timing is reported only, in docs/validation/budgets.md: the initial usable page is 635.5 ms with gzip (target 2 s)."
+    },
+    {
+      "id": "T01",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T01"
+      ],
+      "note": "Renamed heading keeps its ID; old packet is stale."
+    },
+    {
+      "id": "T02",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@T02"
+      ],
+      "note": "Inserting a paragraph above a target keeps its ID and shifts only its span."
+    },
+    {
+      "id": "T03",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T03"
+      ],
+      "note": "A moved edge resolves stale with targetBodyUnchanged=true, from a browser-copied packet."
+    },
+    {
+      "id": "T04",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@T04"
+      ],
+      "note": "Identical paragraphs get independent IDs and spans, and resolve independently by ID, never by quote."
+    },
+    {
+      "id": "T05",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@T05"
+      ],
+      "note": "Duplicate IDs fail with E_ID_DUPLICATE (fixtures/negative/E_ID_DUPLICATE). Resolver-level rejection is Phase 1."
+    },
+    {
+      "id": "T06",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@T06"
+      ],
+      "note": "fork gives a new doc ID; original packets do not address the fork."
+    },
+    {
+      "id": "T07",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@T07"
+      ],
+      "note": "retire and merge give deleted with an advisory replacement only."
+    },
+    {
+      "id": "T08",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T08"
+      ],
+      "note": "A renamed document folder resolves by doc ID."
+    },
+    {
+      "id": "T09",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T09"
+      ],
+      "note": "The packet keeps the viewed revision; resolve surfaces staleness after the source changes."
+    },
+    {
+      "id": "T10",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T10"
+      ],
+      "note": "Packet agreement checks and resolver-level invalid for a wrong body at the current revision."
+    },
+    {
+      "id": "T11",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T11"
+      ],
+      "note": "A forged sourceHint cannot choose a file."
+    },
+    {
+      "id": "T12",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@T12"
+      ],
+      "note": "One canonical element per target; instances carry data-vs-target without duplicate HTML IDs."
+    },
+    {
+      "id": "T13",
+      "phase": 2,
+      "status": "covered",
+      "tags": [
+        "@T13"
+      ],
+      "note": "A cross-block selection is refused explicitly, never silently truncated."
+    },
+    {
+      "id": "T14",
+      "phase": 0,
+      "status": "covered",
+      "tags": [
+        "@T14"
+      ],
+      "note": "Same source with a different toolkit gives a different build ID."
+    },
+    {
+      "id": "T15",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T15"
+      ],
+      "note": "A guarded replace changes only the target and its ancestors."
+    },
+    {
+      "id": "T16",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@T16"
+      ],
+      "note": "Retiring a nested edge: the edge resolves deleted and its container stale."
+    },
+    {
+      "id": "T17",
+      "phase": 3,
+      "status": "covered",
+      "tags": [
+        "@T17"
+      ],
+      "note": "Retire with a live referrer is refused with E_REF_BROKEN and lists the referrers."
+    },
+    {
+      "id": "T18",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T18"
+      ],
+      "note": "Dropping a nested ID is rejected with E_ID_RETENTION."
+    },
+    {
+      "id": "T19",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T19"
+      ],
+      "note": "Refresh after a body change needs --acknowledge-body-change."
+    },
+    {
+      "id": "T20",
+      "phase": 1,
+      "status": "covered",
+      "tags": [
+        "@T20"
+      ],
+      "note": "An external write before rename gives E_WRITE_CONFLICT."
+    },
+    {
+      "id": "M01",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M01"
+      ],
+      "note": "Installed-release export and conditional assets are tested; relocated, network-denied browser checks are recorded by scripts/verify-math.mjs. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M02",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M02"
+      ],
+      "note": "The retained COV field/path ledger is complete. Five Mermaid-only viewer-source obligations are deferred by the plan amendment; Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M03",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M03"
+      ],
+      "note": "The retained field matrix covers readable source across browser success, no-JS, worker failure, long input and print. five Mermaid-only viewer-source obligations are deferred. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M04",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M04"
+      ],
+      "note": "Browser tests cover long inline/display equations, keyboard scrolling and mobile touch dragging in both directions. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M05",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M05"
+      ],
+      "note": "Source-order numbering, reorder identity and guarded replacement are tested. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M06",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M06"
+      ],
+      "note": "Forward equation references and derived destination labels are tested. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M07",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M07"
+      ],
+      "note": "Engine validation, isolated execution, malformed worker replies and installed command rejection are covered. Mermaid-family extraction is deferred; Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M08",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M08"
+      ],
+      "note": "Tokenizer and field tests preserve code, fences and captured source literally. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M09",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M09"
+      ],
+      "note": "UTF-8 source spans and guarded replacement are tested for retained surfaces. Mermaid adapters are deferred; Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M10",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M10"
+      ],
+      "note": "Field evidence covers native graph/trace/measure and fold/proxy paths. deferred Mermaid work is not required for retained-scope completion. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M11",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M11"
+      ],
+      "note": "Engine output, resource caps, worker boundaries and unsafe-source checks are covered for retained scope. Mermaid adapters are deferred. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M12",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M12"
+      ],
+      "note": "Installed no-math exports and asset packs omit math assets. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M13",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M13"
+      ],
+      "note": "Semantic projection retains equation IDs, numbers and references. Retained field tests cover print source, complete native lists and screen restoration; Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M14",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M14"
+      ],
+      "note": "Installed release tests enforce math policy fingerprints; dependency versions are pinned. Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "M15",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@M15"
+      ],
+      "note": "Retained source ownership, reference packets and before/after identity paths are covered. Mermaid-family selection work is deferred; Baseline release verification passed; the copy-icon delta has focused checks. Human acceptance closed by user approval/waiver on 2026-10-09; unperformed manual checks are not passes. See docs/validation/math-rendering/completion.md."
+    },
+    {
+      "id": "FC01",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC02",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC03",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC04",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCgeometry"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC05",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC06",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC07",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC08",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC09",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCgeometry"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC10",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCgeometry"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC11",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCgeometry"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC12",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCgeometry"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC13",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC14",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC15",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC16",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCdelivery"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC17",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC18",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCdelivery"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC19",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCmodel"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC20",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCprompts"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC21",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCdelivery"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC22",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCdelivery"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC23",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCprompts"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC24",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCprompts"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC25",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCprompts"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC26",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC27",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC28",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC29",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC30",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC31",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    },
+    {
+      "id": "FC32",
+      "phase": 5,
+      "status": "partial",
+      "tags": [
+        "@FCcompiler"
+      ],
+      "note": "Native flowchart implementation; concrete tests and remaining automated/manual evidence in docs/validation/native-flowchart/coverage.md. V01\u2013V03 acceptance remains pending; suite tag proves a passing automated slice, not the whole requirement."
+    }
+  ]
+}

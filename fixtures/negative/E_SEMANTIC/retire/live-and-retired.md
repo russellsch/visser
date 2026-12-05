@@ -1,0 +1,17 @@
+---
+format: visser/1
+docId: 11111111-2222-4333-8444-555555555555
+title: Retirement fixture
+kind: reference
+capturedAt: 2026-09-27T00:00:00Z
+visibility: private
+retiredTargets:
+  p_keep:
+    reason: "merged"
+---
+
+<!-- vs:id p_keep -->
+Kept paragraph.
+
+<!-- vs:id p_other -->
+Another paragraph.
