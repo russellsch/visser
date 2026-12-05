@@ -7,3 +7,5 @@ reports/
 .visser/cache/
 .visser/registry.json
 .visser/edit-locks/
+output/
+/test-results/
