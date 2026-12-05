@@ -3,7 +3,7 @@
 // searches an arbitrary fenced Mermaid document for labels.
 //
 // Pinned Mermaid 12.0.0 (dist/mermaid.js) uses /\$\$(.*?)\$\$/g and calls
-// KaTeX 0.16.47 with the three options below. In particular, its delimiter
+// KaTeX with the three options below. In particular, its delimiter
 // regex matches inside backticks and after a backslash, but not across a line
 // break. We reject unmatched delimiters instead of silently losing authored
 // math; that deliberate strictness is separate from KaTeX command support.

@@ -1,9 +1,9 @@
-// Standalone W1 math tokenizer. Uses markdown-it 12.3.2 public rule APIs and
+// Standalone W1 math tokenizer. Uses markdown-it public rule APIs and
 // Markdoc's public parseTags/token-stream entry point. Production parse.ts does
 // not call this module yet.
 import Markdoc from '@markdoc/markdoc';
 import MarkdownIt from 'markdown-it';
-import imageRule from 'markdown-it/lib/rules_inline/image.js';
+import imageRule from 'markdown-it/lib/rules_inline/image.mjs';
 import type Token from 'markdown-it/lib/token.js';
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.js';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.js';

@@ -70,8 +70,6 @@ await bundle({
   legalComments: 'none',
   logLevel: 'warning',
   define: { __VISSER_MATH_FINGERPRINT__: JSON.stringify(mathFingerprint) },
-  // markdown-it 12 uses the deprecated Node builtin name; ship its maintained dependency.
-  alias: { punycode: 'punycode/' },
 });
 
 // Browser runtime: one shared script and stylesheet per toolkit (§2.3, §13.1).
