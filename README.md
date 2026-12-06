@@ -64,14 +64,23 @@ To run the install step manually instead of `npm run install:local`:
 node dist/release/bin/visser.cjs install --from-dir dist/release --scope user --default
 ```
 
-### Link the agent skill (Claude Code & Codex)
+### Link the agent skill (Claude Code, Codex, Antigravity, Kimi & Pi)
 
-After installing, link the bundled skill so Claude Code and Codex can discover Visser from any repository:
+After installing, link the bundled skill so your coding agents can discover Visser from any repository:
 
 ```sh
 visser skill link --host all
 visser doctor
 ```
+
+Supported `--host` targets (single, comma-separated, or `all`):
+
+- `claude-code` → `~/.claude/skills/visser-visual-explain`
+- `codex` → `~/.codex/skills/visser-visual-explain`
+- `agy` (alias `antigravity`) → `~/.gemini/config/skills/visser-visual-explain`
+- `kimi` → `~/.kimi-code/skills/visser-visual-explain` (respects `KIMI_CODE_HOME`)
+- `pi` (alias `pi.dev`) → `~/.pi/agent/skills/visser-visual-explain` (respects `PI_CODING_AGENT_DIR`)
+- `--dir DIR` → link into any custom or isolated agent skills directory (e.g. `visser skill link --dir /path/to/skills`)
 
 Run `visser --help` for the commands and `visser --version` for the toolkit version. If you set `VISSER_HOME`, use an absolute path; the shim lives at `$VISSER_HOME/bin/visser.cjs`.
 

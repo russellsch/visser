@@ -246,9 +246,23 @@ export async function doctorReport(args: ParsedArgs, opts: DoctorOptions = {}): 
     wrappers.push(...found);
   }
   if (userHome) {
-    for (const [host, folder] of [['claude-code', '.claude'], ['codex', '.codex'], ['codex', '.agents']] as const) {
+    const kimiHome = env['KIMI_CODE_HOME']?.trim() || join(userHome, '.kimi-code');
+    const piAgentDir = env['PI_CODING_AGENT_DIR']?.trim() || join(userHome, '.pi', 'agent');
+    const skillDirs: Array<[string, string]> = [
+      ['claude-code', join(userHome, '.claude', 'skills')],
+      ['codex', join(userHome, '.codex', 'skills')],
+      ['codex', join(userHome, '.agents', 'skills')],
+      ['agy', join(userHome, '.gemini', 'config', 'skills')],
+      ['kimi', join(kimiHome, 'skills')],
+      ['kimi', join(userHome, '.kimi', 'skills')],
+      ['pi', join(piAgentDir, 'skills')],
+    ];
+    const checkedDirs = new Set<string>();
+    for (const [host, skillsDir] of skillDirs) {
+      if (checkedDirs.has(skillsDir)) continue;
+      checkedDirs.add(skillsDir);
       for (const name of ['visser-visual-explain', 'visual-explain']) {
-        const linkPath = join(userHome, folder, 'skills', name);
+        const linkPath = join(skillsDir, name);
         let stat;
         try { stat = lstatSync(linkPath); } catch { continue; }
         if (stat.isSymbolicLink() && !existsSync(linkPath)) {

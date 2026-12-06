@@ -13,7 +13,7 @@ export type SkillOptions = { env?: NodeJS.ProcessEnv; cwd?: string; ownRelease?:
 
 const USAGE = [
   'usage: visser skill show [--doc PATH] [--toolkit-dir DIR | --dev-toolkit DIR] [--json]',
-  '       visser skill link [--host claude-code|codex|all] [--dry-run] [--toolkit-dir DIR | --dev-toolkit DIR]',
+  '       visser skill link [--host claude-code|codex|agy|kimi|pi|all] [--dir DIR] [--dry-run] [--toolkit-dir DIR | --dev-toolkit DIR]',
 ].join('\n');
 
 export type SkillSelection = { release: VerifiedRelease; source: ResolutionSource | 'dev-toolkit'; document?: string };
@@ -51,23 +51,66 @@ export function selectForSkill(args: ParsedArgs, opts: SkillOptions): SkillSelec
   throw new CliError('E_TOOLKIT_MISSING', 'no document, workspace default, or user default toolkit; pass --doc PATH, --toolkit-dir DIR, or --dev-toolkit DIR', EXIT.unavailable);
 }
 
-function linkSkill(args: ParsedArgs, opts: SkillOptions): number {
-  const hostArg = stringFlag(args, 'host') ?? 'all';
-  if (!['claude-code', 'codex', 'all'].includes(hostArg)) {
-    throw new CliError('E_USAGE', `--host must be claude-code, codex, or all\n${USAGE}`, EXIT.invalid);
+const VALID_HOSTS = ['claude-code', 'codex', 'agy', 'kimi', 'pi'] as const;
+type SkillHost = (typeof VALID_HOSTS)[number];
+
+const HOST_ALIASES: Record<string, SkillHost> = {
+  antigravity: 'agy',
+  'pi.dev': 'pi',
+};
+
+function parseSkillHosts(raw: string): SkillHost[] {
+  const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) {
+    throw new CliError('E_USAGE', `--host must be claude-code, codex, agy, kimi, pi, or all\n${USAGE}`, EXIT.invalid);
   }
+  const seen = new Set<SkillHost>();
+  const out: SkillHost[] = [];
+  for (const part of parts) {
+    if (part === 'all') {
+      for (const h of VALID_HOSTS) {
+        if (!seen.has(h)) { seen.add(h); out.push(h); }
+      }
+      continue;
+    }
+    const normalized = HOST_ALIASES[part] ?? part;
+    if (!(VALID_HOSTS as readonly string[]).includes(normalized)) {
+      throw new CliError('E_USAGE', `unknown --host ${JSON.stringify(part)}; expected claude-code, codex, agy, kimi, pi, or all\n${USAGE}`, EXIT.invalid);
+    }
+    const host = normalized as SkillHost;
+    if (!seen.has(host)) { seen.add(host); out.push(host); }
+  }
+  return out;
+}
+
+function hostSkillsDir(host: SkillHost, userHome: string, env: NodeJS.ProcessEnv): string {
+  switch (host) {
+    case 'claude-code': return join(userHome, '.claude', 'skills');
+    case 'codex': return join(userHome, '.codex', 'skills');
+    case 'agy': return join(userHome, '.gemini', 'config', 'skills');
+    case 'kimi': return join(env['KIMI_CODE_HOME']?.trim() || join(userHome, '.kimi-code'), 'skills');
+    case 'pi': return join(env['PI_CODING_AGENT_DIR']?.trim() || join(userHome, '.pi', 'agent'), 'skills');
+  }
+}
+
+function linkSkill(args: ParsedArgs, opts: SkillOptions): number {
+  const hostFlag = stringFlag(args, 'host');
+  const dirFlag = stringFlag(args, 'dir');
+  const hosts = hostFlag !== undefined ? parseSkillHosts(hostFlag) : dirFlag !== undefined ? [] : parseSkillHosts('all');
   const dryRun = args.flags.get('dry-run') === true;
   const env = opts.env ?? process.env;
+  const cwd = opts.cwd ?? process.cwd();
   const userHome = env['HOME'];
-  if (!userHome) throw new CliError('E_SOURCE_UNAVAILABLE', 'HOME is not set; cannot locate host skill directories', EXIT.unavailable);
+  if (hosts.length > 0 && !userHome) throw new CliError('E_SOURCE_UNAVAILABLE', 'HOME is not set; cannot locate host skill directories', EXIT.unavailable);
   const found = selectForSkill(args, opts);
   const src = join(found.release.dir, 'skills', 'visser-visual-explain');
   if (!existsSync(join(src, 'SKILL.md'))) {
     throw new CliError('E_TOOLKIT_MISSING', `toolkit ${found.release.sha256} has no skills/visser-visual-explain/SKILL.md`, EXIT.unavailable);
   }
-  const targets: Array<[string, string]> = [];
-  if (hostArg === 'claude-code' || hostArg === 'all') targets.push(['claude-code', join(userHome, '.claude', 'skills')]);
-  if (hostArg === 'codex' || hostArg === 'all') targets.push(['codex', join(userHome, '.codex', 'skills')]);
+  const targets: Array<[string, string]> = hosts.map((host) => [host, hostSkillsDir(host, userHome!, env)]);
+  if (dirFlag !== undefined) {
+    targets.push(['custom', resolve(cwd, dirFlag)]);
+  }
   for (const [host, skillsDir] of targets) {
     const dest = join(skillsDir, 'visser-visual-explain');
     const legacy = join(skillsDir, 'visual-explain');

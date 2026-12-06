@@ -111,9 +111,13 @@ const COMMAND_HELP: Record<string, CommandHelp> = {
   },
   skill: {
     group: 'Reference & edit',
-    usage: 'visser skill show [--doc PATH] [--toolkit-dir DIR | --dev-toolkit DIR] [--json] | visser skill link [--host claude-code|codex|all] [--dry-run]',
-    summary: 'Print the pinned agent skill or link it into Claude Code / Codex skill directories.',
-    examples: ['visser skill link --host all --dry-run'],
+    usage: 'visser skill show [--doc PATH] [--toolkit-dir DIR | --dev-toolkit DIR] [--json] | visser skill link [--host claude-code|codex|agy|kimi|pi|all] [--dir DIR] [--dry-run]',
+    summary: 'Print the pinned agent skill or link it into Claude Code, Codex, Antigravity (agy), Kimi Code, Pi (pi.dev), or a custom skills directory.',
+    examples: [
+      'visser skill link --host all --dry-run',
+      'visser skill link --host agy,kimi,pi',
+      'visser skill link --dir ~/.local/share/my-agent/skills',
+    ],
   },
   install: {
     group: 'Install & maintain',

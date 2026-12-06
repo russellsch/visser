@@ -110,33 +110,75 @@ describe('CLI ergonomics & actionable diagnostics', () => {
     expect(direct.status, direct.stderr).toBe(0);
     expect(direct.stdout).toContain('visser ');
 
-    // Create a dangling legacy visual-explain symlink like the broken host state.
+    // Create dangling symlinks across hosts like a broken host state.
     const claudeSkills = join(home, '.claude', 'skills');
+    const agySkills = join(home, '.gemini', 'config', 'skills');
+    const kimiSkills = join(home, '.kimi-code', 'skills');
+    const piSkills = join(home, '.pi', 'agent', 'skills');
     mkdirSync(claudeSkills, { recursive: true });
-    const dangling = join(claudeSkills, 'visual-explain');
-    symlinkSync('/nonexistent/visser/skills/visual-explain/wrapper', dangling);
+    mkdirSync(agySkills, { recursive: true });
+    mkdirSync(kimiSkills, { recursive: true });
+    mkdirSync(piSkills, { recursive: true });
+    symlinkSync('/nonexistent/visser/skills/visual-explain/wrapper', join(claudeSkills, 'visual-explain'));
+    symlinkSync('/nonexistent/visser/skills/visser-visual-explain', join(agySkills, 'visser-visual-explain'));
+    symlinkSync('/nonexistent/visser/skills/visser-visual-explain', join(kimiSkills, 'visser-visual-explain'));
+    symlinkSync('/nonexistent/visser/skills/visser-visual-explain', join(piSkills, 'visser-visual-explain'));
 
-    // doctor reports the dangling symlink with a repair command.
+    // doctor reports the dangling symlinks with a repair command.
     const docRun = run(shim, 'doctor', '--json');
     const report = JSON.parse(docRun.stdout) as { conflicts: string[] };
-    expect(report.conflicts.some((c) => c.includes('dangling skill symlink') && c.includes('visser skill link'))).toBe(true);
+    expect(report.conflicts.some((c) => c.startsWith('claude-code: dangling skill symlink') && c.includes('visser skill link'))).toBe(true);
+    expect(report.conflicts.some((c) => c.startsWith('agy: dangling skill symlink'))).toBe(true);
+    expect(report.conflicts.some((c) => c.startsWith('kimi: dangling skill symlink'))).toBe(true);
+    expect(report.conflicts.some((c) => c.startsWith('pi: dangling skill symlink'))).toBe(true);
 
     // skill link --dry-run previews without writing.
     const dry = run(shim, 'skill', 'link', '--host', 'all', '--dry-run');
     expect(dry.status, dry.stderr).toBe(0);
     expect(dry.stdout).toContain('would link (claude-code)');
     expect(dry.stdout).toContain('would link (codex)');
+    expect(dry.stdout).toContain('would link (agy)');
+    expect(dry.stdout).toContain('would link (kimi)');
+    expect(dry.stdout).toContain('would link (pi)');
     expect(existsSync(join(claudeSkills, 'visser-visual-explain'))).toBe(false);
 
-    // skill link creates valid symlinks for both hosts and warns about the dangling legacy link.
+    // skill link creates valid symlinks for all 5 hosts (replacing dangling ones) and warns about the dangling legacy link.
     const linked = run(shim, 'skill', 'link', '--host', 'all');
     expect(linked.status, linked.stderr).toBe(0);
     expect(linked.stderr).toContain('dangling legacy symlink');
-    for (const dest of [join(home, '.claude', 'skills', 'visser-visual-explain'), join(home, '.codex', 'skills', 'visser-visual-explain')]) {
+    for (const dest of [
+      join(home, '.claude', 'skills', 'visser-visual-explain'),
+      join(home, '.codex', 'skills', 'visser-visual-explain'),
+      join(home, '.gemini', 'config', 'skills', 'visser-visual-explain'),
+      join(home, '.kimi-code', 'skills', 'visser-visual-explain'),
+      join(home, '.pi', 'agent', 'skills', 'visser-visual-explain'),
+    ]) {
       expect(lstatSync(dest).isSymbolicLink()).toBe(true);
       expect(existsSync(join(dest, 'SKILL.md'))).toBe(true);
       expect(readlinkSync(dest)).toContain('visser-visual-explain');
     }
+
+    // --host aliases (antigravity, pi.dev) and env overrides (KIMI_CODE_HOME, PI_CODING_AGENT_DIR) work.
+    const customKimi = join(home, 'custom-kimi');
+    const customPi = join(home, 'custom-pi');
+    const custom = spawnSync(process.execPath, [shim, 'skill', 'link', '--host', 'antigravity,kimi,pi.dev'], {
+      encoding: 'utf8',
+      env: { ...env, KIMI_CODE_HOME: customKimi, PI_CODING_AGENT_DIR: customPi },
+    });
+    expect(custom.status, custom.stderr).toBe(0);
+    expect(custom.stdout).toContain('linked (agy)');
+    expect(custom.stdout).toContain('linked (kimi)');
+    expect(custom.stdout).toContain('linked (pi)');
+    expect(existsSync(join(customKimi, 'skills', 'visser-visual-explain', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(customPi, 'skills', 'visser-visual-explain', 'SKILL.md'))).toBe(true);
+
+    // --dir links into an arbitrary custom/isolated agent skills directory without touching default hosts.
+    const isolatedDir = join(home, 'isolated-profile', 'skills');
+    const dirOnly = run(shim, 'skill', 'link', '--dir', isolatedDir);
+    expect(dirOnly.status, dirOnly.stderr).toBe(0);
+    expect(dirOnly.stdout).toContain('linked (custom)');
+    expect(dirOnly.stdout).not.toContain('linked (claude-code)');
+    expect(existsSync(join(isolatedDir, 'visser-visual-explain', 'SKILL.md'))).toBe(true);
   });
 
   it('parses multi-line opening tags with exact spans and still rejects trailing prose on opening lines', () => {
