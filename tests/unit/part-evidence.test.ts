@@ -429,3 +429,56 @@ describe('the sanitizer checks the value of `fill-opacity` (review S1)', () => {
     });
   }
 });
+
+describe('inspector links stay inside the inspector without plain hash jumps', () => {
+  it('marks every #x- link inside appendix detail bodies as an inspectable link', async () => {
+    const body = `${source('src_a', 'Code A', 'return 1;')}
+{% graph id="g_one" mode="architecture" title="First map" question="How do parts connect?" %}
+{% node id="n_a" label="Alpha" role="process" evidence=["src_a"] %}
+Alpha runs first.
+{% /node %}
+
+{% node id="n_b" label="Beta" role="storage" %}
+Beta stores state.
+{% /node %}
+
+{% edge id="e_ab" from="n_a" to="n_b" kind="call" label="writes" evidence=["src_a"] %}
+Alpha writes Beta.
+{% /edge %}
+{% /graph %}
+
+{% trace id="t_one" title="One run" question="What runs?" scale="ordinal" %}
+{% actor id="a_a" label="Alpha" entity="n_a" /%}
+{% event id="ev_a" actor="a_a" kind="compute" label="Runs" /%}
+{% /trace %}
+
+{% flowchart id="f_one" title="Flow" question="What happens?" %}
+{% group id="fg_one" label="Stage" %}
+One stage.
+{% /group %}
+
+{% start id="fs_one" label="Start" group="fg_one" /%}
+{% end id="fe_one" label="End" group="fg_one" /%}
+{% flow id="ff_one" from="fs_one" to="fe_one" /%}
+{% /flowchart %}
+`;
+    const result = await compileDocument(load(doc(body)), { ...TOOLKIT, readerContracts: ['visser-flowchart-reader/1'] }, OPTIONS);
+    const html = new TextDecoder().decode(result.files.find((f) => f.path.endsWith('/index.html'))!.bytes);
+    const appendix = html.slice(html.indexOf('<section id="vs-appendix"'));
+    const inspectableIds = new Set(Array.from(appendix.matchAll(/<details[^>]*\sid="x-([^"]+)"/gu), (m) => m[1]!));
+    const detailBodies = appendix.match(/<div class="vs-detail-body">[\s\S]*?<\/div><\/details>/gu) ?? [];
+    expect(detailBodies.length).toBeGreaterThan(0);
+    const plainHashLinks: string[] = [];
+    for (const block of detailBodies) {
+      for (const match of block.matchAll(/<a\s+([^>]*href="#x-([^"]+)"[^>]*)>/gu)) {
+        const attrs = match[1]!;
+        const targetId = match[2]!;
+        if (!inspectableIds.has(targetId)) continue;
+        if (!/class="[^"]*\b(vs-inspect-link|vs-cite|vs-term|vs-detail-link)\b/.test(attrs) && !/data-vs-target=/.test(attrs)) {
+          plainHashLinks.push(match[0]);
+        }
+      }
+    }
+    expect(plainHashLinks).toEqual([]);
+  });
+});

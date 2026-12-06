@@ -309,13 +309,13 @@ test.describe('drill-down depth cues', () => {
     await expect(bare).not.toHaveClass(/vs-near|vs-dim/);
   });
 
-  test('Locate returns to and highlights every visible instance of the target', async ({ page, offOrigin: _ }) => {
+  test('Locate returns to and highlights every visible instance of the target while keeping the desktop inspector open', async ({ page, offOrigin: _ }) => {
     test.skip(isNarrow(page), 'the persistent inspector is the wide-screen view');
     await openSnapshot(page, '', 'order-intake');
     await byId(page, `v-${FIGURE}.n_api`).click();
     const host = page.locator('aside#vs-inspector');
     await host.getByRole('button', { name: 'Locate in figure' }).click();
-    await expect(host).toBeHidden();
+    await expect(host).toBeVisible();
     await expect(byId(page, `v-${FIGURE}.n_api`)).toBeFocused();
     const visible = page.locator('[data-vs-target="n_api"].vs-inspected:visible');
     expect(await visible.count()).toBeGreaterThan(0);

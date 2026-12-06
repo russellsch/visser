@@ -291,7 +291,7 @@ test('Locate on a selected folded group reaches its visible summary and preserve
   const locate=page.locator('#vs-inspector').getByRole('button',{name:'Locate in figure'});
   if(keyboard){await locate.focus();await page.keyboard.press('Enter');}else await locate.click();
   const summary=page.locator('[data-vs-fold="outer"]');await expect(summary).toBeFocused();await expect(summary.locator('.vs-depth-bar')).toHaveCount(2);
-  await expect(page.locator('#vs-inspector')).toBeHidden();
+  await expect(page.locator('#vs-inspector')).toBeVisible();
  }
 });
 

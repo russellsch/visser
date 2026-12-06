@@ -97,6 +97,27 @@ function entityParts(): { source: Element; ids: Set<string> } | undefined {
   return { source, ids };
 }
 
+/** Expand step targets to include endpoints of any targeted edge so connected boxes stay bright. */
+function expandStepTargets(targets: ReadonlySet<string>): Set<string> {
+  const expanded = new Set(targets);
+  for (const id of targets) {
+    const detail = canonical(id);
+    if (detail) {
+      for (const link of Array.from(detail.querySelectorAll('.vs-rel-statement a[href^="#x-"]'))) {
+        const href = link.getAttribute('href') ?? '';
+        if (href.startsWith('#x-')) expanded.add(decodeURIComponent(href.slice(3)));
+      }
+    }
+    for (const item of Array.from(document.querySelectorAll(`[${A.edge}="${CSS.escape(id)}"]`))) {
+      const other = item.getAttribute(A.other);
+      if (other) expanded.add(other);
+      const owner = item.closest<HTMLElement>(`details[${A.target}]`)?.getAttribute(A.target);
+      if (owner) expanded.add(owner);
+    }
+  }
+  return expanded;
+}
+
 /** The marks of one figure, before the fold boxes take the state of the parts they hide. */
 function figureMarkMap(st: FigureMarks, entity: ReturnType<typeof entityParts>): Map<Element, Mark> {
   const out = new Map<Element, Mark>();
@@ -106,11 +127,12 @@ function figureMarkMap(st: FigureMarks, entity: ReturnType<typeof entityParts>):
   const svgParts = svg ? Array.from(svg.querySelectorAll('.vs-node, .vs-edge')).filter((p) => p.hasAttribute(A.target)) : [];
 
   if (st.step) {
+    const activeTargets = expandStepTargets(st.step.targets);
     // Parts that are not SVG keep the step marks under a hover (§14.1).
     for (const { el, ids } of stepParts(st, st.step.section)) {
 
       judged.add(el);
-      out.set(el, ids.some((x) => st.step!.targets.has(x)) ? 'near' : 'dim');
+      out.set(el, ids.some((x) => activeTargets.has(x)) ? 'near' : 'dim');
     }
   }
   if (!st.step && st.pressed.size > 0) {

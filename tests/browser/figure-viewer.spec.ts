@@ -181,3 +181,37 @@ test('viewer Back preserves the figure reading position after width reflow @R06 
   expect(Math.abs((await figure.evaluate(node=>node.getBoundingClientRect().top))-top)).toBeLessThan(2);
   await expect(open).toBeFocused();
 });
+
+test('desktop viewer opens from Explore full diagram, supports mouse drag and wheel zoom, and restores viewBox @R06 @R12', async ({ page }) => {
+  test.skip(isNarrow(page), 'desktop viewer');
+  await openSnapshot(page, '', 'order-intake');
+  const figure = page.locator('[id="x-components"]');
+  const open = figure.getByRole('button', { name: 'Explore full diagram' });
+  await expect(open).toBeVisible();
+  const original = await figure.locator('.vs-viewport svg').getAttribute('viewBox');
+  await open.click();
+  const dialog = page.locator('.vs-figure-viewer');
+  await expect(dialog).toBeVisible();
+  const svg = dialog.locator('.vs-viewport svg');
+  const edge = dialog.locator('[id="v-components.e_charge"]');
+  const bounds = (await edge.boundingBox())!;
+  const cx = bounds.x + bounds.width / 2;
+  const cy = bounds.y + bounds.height / 2;
+  const opened = await svg.getAttribute('viewBox');
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 50, cy + 30, { steps: 4 });
+  await page.mouse.up();
+  const panned = await svg.getAttribute('viewBox');
+  expect(panned).not.toBe(opened);
+  await expect(page.locator('.vs-tooltip')).toHaveCount(0);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up('Control');
+  const zoomed = (await svg.getAttribute('viewBox'))!.split(' ').map(Number);
+  expect(zoomed[2]).toBeLessThan(Number(panned!.split(' ')[2]));
+  await expect(page.locator('.vs-tooltip')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(await figure.locator('.vs-viewport svg').getAttribute('viewBox')).toBe(original);
+});

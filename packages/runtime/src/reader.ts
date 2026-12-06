@@ -279,7 +279,7 @@ function locateCurrent(): void {
   const preferred = state.preferredInstanceId ? candidates.find((node) => node.id === state.preferredInstanceId) : undefined;
   const chosen = preferred ?? candidates.find((node) => node.matches('a, button, [tabindex]')) ?? candidates[0];
   if (!chosen) return;
-  closeInspector(false);
+  if (state.inspector?.modal || isNarrow()) closeInspector(false);
   highlightInstances(targetId, 'vs-inspected');
   scrollIntoView(chosen);
   if (chosen.matches('a, button, [tabindex]')) chosen.focus();
@@ -874,7 +874,7 @@ function setRefmode(on: boolean): void {
 }
 
 function isChrome(node: Element): boolean {
-  return Boolean(node.closest(`.${DOM.toolbar}, #vs-refpanel, #${DOM.inspector}, #${DOM.inspectorDialog}, .vs-tooltip, .vs-refbtn, .vs-view-bar, .vs-viewer-tools, .vs-viewer-open`));
+  return Boolean(node.closest(`.${DOM.toolbar}, #vs-refpanel, #${DOM.inspector}, #${DOM.inspectorDialog}, .vs-tooltip, .vs-refbtn, .vs-viewer-tools, .vs-viewer-open`));
 }
 
 // ---------------------------------------------------------------- figure views
@@ -1480,6 +1480,7 @@ function onKeydown(e: KeyboardEvent): void {
   if (dismissLayer()) { e.preventDefault(); return; }
   if (viewer.active) { e.preventDefault(); viewer.close(); return; }
   if (state.refmode) setRefmode(false);
+  clearActiveSteps();
   clearHighlight('vs-focused');
 }
 const viewer = new FigureViewer({
@@ -1552,7 +1553,7 @@ else init();
 // The components of docs/IMPROVEMENTS.md §14 (packages/runtime/src/components.ts):
 // the step bar of a `steps` walkthrough and the tree defaults. They start
 // after init(), so their listeners run after the ones above.
-import { initComponents } from './components.ts';
+import { clearActiveSteps, initComponents } from './components.ts';
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initComponents);
 else initComponents();

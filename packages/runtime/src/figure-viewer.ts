@@ -77,7 +77,7 @@ export class FigureViewer {
       if (target.closest(`[${DOM.attr.interactive}]`)) { this.detailEntry = true; return; }
       e.preventDefault(); e.stopImmediatePropagation();
     }, true);
-    addEventListener('resize', () => { if (innerWidth > DOM.narrowMaxWidth) this.close(); else this.resizeCanvas(); });
+    addEventListener('resize', () => { this.resizeCanvas(); });
     addEventListener('beforeprint', () => this.close());
   }
   private control(label: string, action: () => void): HTMLButtonElement {
@@ -111,7 +111,7 @@ export class FigureViewer {
     const parts = document.createElement('details'); parts.className = 'vs-viewer-parts';
     const summary = document.createElement('summary'); summary.textContent = 'Diagram text and relationships'; parts.append(summary);
     for (const node of Array.from(figure.querySelectorAll('.vs-lists, .vs-glossary-wrap'))) { const marker = document.createComment('viewer list'); node.before(marker); this.lists.push({node, marker}); parts.append(node); }
-    const hint = document.createElement('p'); hint.className = 'vs-viewer-hint'; hint.textContent = 'Pinch to zoom · Drag to pan'; hint.setAttribute(DOM.attr.generated, '');
+    const hint = document.createElement('p'); hint.className = 'vs-viewer-hint'; hint.textContent = 'Drag to pan · Pinch or Ctrl+scroll to zoom'; hint.setAttribute(DOM.attr.generated, '');
     figure.classList.add('vs-in-viewer'); dialog.append(tools, hint, figure, parts); document.body.append(dialog);
     const caption = figure.querySelector(':scope > figcaption');
     if (caption?.textContent?.trim()) void copyRichContent(caption, title).catch(() => { title.textContent = fallbackTitle; });
@@ -155,6 +155,7 @@ export class FigureViewer {
       const dx = e.clientX - previous.x, dy = e.clientY - previous.y;
       if (!this.moved && this.pointers.size === 1 && Math.hypot(dx,dy) < 6) return;
       const before = [...this.pointers.values()]; this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY}); const after = [...this.pointers.values()];
+      if (!this.moved) this.hooks.clearTransient();
       this.moved = true; this.suppressUntil = performance.now()+500; svg.setPointerCapture(e.pointerId); e.preventDefault();
       const rect = svg.getBoundingClientRect(), old = centre(before), now = centre(after);
       const matrix = svg.getScreenCTM();
@@ -164,8 +165,19 @@ export class FigureViewer {
       if (before.length === 2) { const distance = (p: Point[]) => Math.hypot(p[0]!.x-p[1]!.x,p[0]!.y-p[1]!.y); const d = distance(after); if(d > 0) this.zoom(distance(before)/d, (anchorX-this.box[0]!)/this.box[2]!, (anchorY-this.box[1]!)/this.box[3]!); }
       this.box[0]! -= (now.x-old.x)/scale; this.box[1]! -= (now.y-old.y)/scale; this.render();
     }, options);
-    const end = (e: PointerEvent) => { this.pointers.delete(e.pointerId); if(this.moved) this.suppressUntil=performance.now()+500; };
+    const end = (e: PointerEvent) => { this.pointers.delete(e.pointerId); if(this.moved) { this.suppressUntil=performance.now()+500; this.hooks.clearTransient(); } };
     svg.addEventListener('pointerup', end, options); svg.addEventListener('pointercancel', end, options); svg.addEventListener('lostpointercapture', end, options);
+    svg.addEventListener('wheel', e => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      this.hooks.clearTransient();
+      const rect = svg.getBoundingClientRect();
+      const matrix = svg.getScreenCTM();
+      const scale = matrix?.a || rect.width / this.box[2]!;
+      const anchorX = matrix ? (e.clientX - matrix.e) / scale : this.box[0]! + (e.clientX - rect.left) / scale;
+      const anchorY = matrix ? (e.clientY - matrix.f) / scale : this.box[1]! + (e.clientY - rect.top) / scale;
+      this.zoom(e.deltaY < 0 ? 0.85 : 1.18, (anchorX - this.box[0]!) / this.box[2]!, (anchorY - this.box[1]!) / this.box[3]!);
+    }, { signal: abort.signal, passive: false });
   }
   revealTarget(target: Element | undefined, sheet: HTMLElement): void {
     const fromList = Boolean(target?.closest('.vs-viewer-parts'));

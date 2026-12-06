@@ -21,6 +21,31 @@ test.describe('@R06 steps walkthrough (IMPROVEMENTS.md §14.1)', () => {
     await expect(byId(page, 'l-components.wk_charge.n_provider')).toContainText('Payment provider');
   });
 
+  test('clicking a step highlights its targets and connected edge endpoints without adding a bar', async ({ page, offOrigin: _ }, info) => {
+    test.skip(info.project.name.includes('nojs'), 'interactive step highlight requires JavaScript');
+    await openSnapshot(page, '', 'order-intake');
+    const figure = byId(page, FIGURE);
+    const step = byId(page, 'x-wk_charge');
+    await step.locator('.vs-step-label').click();
+    await expect(figure.locator('.vs-step-bar, .vs-step-next, .vs-step-prev')).toHaveCount(0);
+    await expect(figure).toHaveClass(/vs-walking/);
+    await expect(step).toHaveClass(/vs-step-active/);
+    // Explicit step targets stay bright.
+    await expect(byId(page, 'v-components.n_worker')).toHaveClass(/vs-near/);
+    await expect(byId(page, 'v-components.e_take')).toHaveClass(/vs-near/);
+    await expect(byId(page, 'v-components.n_provider')).toHaveClass(/vs-near/);
+    // Endpoint of targeted edge e_take (n_queue) stays bright even though it is not listed in targets.
+    await expect(byId(page, 'v-components.n_queue')).toHaveClass(/vs-near/);
+    // Unrelated parts dim.
+    await expect(byId(page, 'v-components.n_api')).toHaveClass(/vs-dim/);
+    await expect(byId(page, 'v-components.n_store')).toHaveClass(/vs-dim/);
+    // Clicking the active step again clears the highlight.
+    await step.locator('.vs-step-label').click();
+    await expect(figure).not.toHaveClass(/vs-walking/);
+    await expect(step).not.toHaveClass(/vs-step-active/);
+    await expect(byId(page, 'v-components.n_api')).not.toHaveClass(/vs-dim/);
+  });
+
   test('print retains the walkthrough heading and list', async ({ page, offOrigin: _ }, info) => {
     test.skip(info.project.name.includes('nojs'), 'the no-JavaScript case is covered separately');
     await openSnapshot(page, '', 'order-intake');

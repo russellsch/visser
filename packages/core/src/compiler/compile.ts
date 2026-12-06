@@ -1360,7 +1360,7 @@ class Renderer {
         const entity = attrString(this.nodes.get(a.id)!, 'entity');
         return h('li', {},
           this.instance(a.id, DOM.listInstanceId(id, a.id), this.label(a.id), { context: visibleContext(a.id, 'list') }),
-          entity && this.label(entity) !== this.label(a.id) ? h('span', { class: 'vs-entity', [DOM.attr.generated]: true }, ' (', h('a', { href: `#${DOM.canonicalId(entity)}` }, this.richLabel(entity)), ')') : null);
+          entity && this.label(entity) !== this.label(a.id) ? h('span', { class: 'vs-entity', [DOM.attr.generated]: true }, ' (', this.inspectLink(entity, this.richLabel(entity)), ')') : null);
       }));
     // Order layer: the longest `after` chain before an event. Events in one layer
     // have no ordering constraint between them; the number is not a timestamp.
@@ -1418,7 +1418,7 @@ class Renderer {
       return h('section', { class: 'vs-actor-group', 'aria-label': this.label(a.id) },
         h('p', { class: 'vs-actor-heading' },
           this.instance(a.id, `${DOM.listInstanceId(id, a.id)}.card`, this.label(a.id), { context: visibleContext(a.id, 'list') }),
-          entity && this.label(entity) !== this.label(a.id) ? h('span', { class: 'vs-entity', [DOM.attr.generated]: true }, ' (', h('a', { href: `#${DOM.canonicalId(entity)}` }, this.richLabel(entity)), ')') : null),
+          entity && this.label(entity) !== this.label(a.id) ? h('span', { class: 'vs-entity', [DOM.attr.generated]: true }, ' (', this.inspectLink(entity, this.richLabel(entity)), ')') : null),
         own.length > 0
           ? h('ol', { class: 'vs-trace-cards', 'aria-label': `Events of ${this.label(a.id)}` },
               own.map((e) => h('li', { class: `vs-event vs-kind-${kindOf(e)}` }, eventContent(e, '.card', false))))
@@ -1607,7 +1607,7 @@ class Renderer {
     }
     const { marks, cover } = this.annotationMarks(sourceId, captured?.text, annotations);
     return this.figureShell(id, node, 'vs-annotated', [
-      h('p', { class: 'vs-annotated-source', [DOM.attr.generated]: true }, 'Source: ', h('a', { href: `#${DOM.canonicalId(sourceId)}` }, this.richLabel(sourceId))),
+      h('p', { class: 'vs-annotated-source', [DOM.attr.generated]: true }, 'Source: ', this.inspectLink(sourceId, this.richLabel(sourceId))),
       captured ? h('div', { class: 'vs-viewport', tabindex: '0', role: 'region', 'aria-label': `Diagram: ${this.label(id)}`, [DOM.attr.viewport]: true }, this.codeLines(sourceId, captured.text, marks, id, cover)) : null,
       list,
     ]);
@@ -1649,7 +1649,7 @@ class Renderer {
           '\n');
       });
       return h('div', { class: `vs-diff-side vs-diff-${which}` },
-        h('p', { class: 'vs-diff-heading', [DOM.attr.generated]: true }, which === 'before' ? 'Before: ' : 'After: ', h('a', { href: `#${DOM.canonicalId(sourceId)}` }, this.richLabel(sourceId))),
+        h('p', { class: 'vs-diff-heading', [DOM.attr.generated]: true }, which === 'before' ? 'Before: ' : 'After: ', this.inspectLink(sourceId, this.richLabel(sourceId))),
         // At narrow widths this region scrolls independently; make it
         // keyboard-focusable so its complete code remains reachable.
         h('pre', { class: 'vs-code', tabindex: '0' }, h('code', {}, rows)));
@@ -1758,17 +1758,17 @@ class Renderer {
     const rels = figure?.relationships.filter((r) => r.from === record.id || r.to === record.id || r.id === record.id) ?? [];
     if (rels.length > 0) {
       specifics.push(h('ul', { class: 'vs-mermaid-rels' }, rels.map((r) => h('li', {},
-        h('a', { href: `#${DOM.canonicalId(r.from)}` }, this.richLabel(r.from)),
+        this.inspectLink(r.from, this.richLabel(r.from)),
         h('span', { [DOM.attr.generated]: true }, ' \u2192 '), this.safeText(r.label || MERMAID_KIND_TEXT[r.kind] || r.kind, record.id),
         h('span', { [DOM.attr.generated]: true }, ' \u2192 '),
-        h('a', { href: `#${DOM.canonicalId(r.to)}` }, this.richLabel(r.to))))));
+        this.inspectLink(r.to, this.richLabel(r.to))))));
     }
     const element = figure?.elements.find((e) => e.id === record.id);
     if (element?.initial) specifics.push(h('p', { class: 'vs-mermaid-marker', [DOM.attr.generated]: true }, 'Initial state'));
     if (element?.terminal) specifics.push(h('p', { class: 'vs-mermaid-marker', [DOM.attr.generated]: true }, 'Terminal state'));
     if (element?.members && element.members.length > 0) {
       specifics.push(h('p', { class: 'vs-mermaid-members' }, h('span', { [DOM.attr.generated]: true }, 'Contains '),
-        element.members.map((m, i) => [i > 0 ? ', ' : '', h('a', { href: `#${DOM.canonicalId(m)}` }, this.richLabel(m))])));
+        element.members.map((m, i) => [i > 0 ? ', ' : '', this.inspectLink(m, this.richLabel(m))])));
     }
     // Mermaid parts have no authored body, but generated relationships and
     // state markers can still make their inspector useful.
@@ -1783,7 +1783,7 @@ class Renderer {
     const ids = this.relationship(id)?.evidenceIds ?? [];
     if (ids.length === 0) return null;
     return h('p', { class: 'vs-evidence' }, h('span', { [DOM.attr.generated]: true }, 'Evidence: '),
-      ids.map((s, i) => [i > 0 ? ', ' : '', h('a', { href: `#${DOM.canonicalId(s)}` }, this.richLabel(s))]));
+      ids.map((s, i) => [i > 0 ? ', ' : '', this.inspectLink(s, this.richLabel(s))]));
   }
 
   /** Muted mono origin shown on the appendix row's summary, after the title (F3b). */
@@ -2237,9 +2237,9 @@ class Renderer {
     const r = this.relationship(record.id);
     if (r && r.kind !== 'message' && !part) {
       specifics.push(h('p', { class: 'vs-rel-statement' },
-        h('a', { href: `#${DOM.canonicalId(r.from)}` }, this.richLabel(r.from)),
+        this.inspectLink(r.from, this.richLabel(r.from)),
         h('span', { [DOM.attr.generated]: true }, ` \u2192 ${r.kind}: `), this.richLabel(record.id), h('span', { [DOM.attr.generated]: true }, ' \u2192 '),
-        h('a', { href: `#${DOM.canonicalId(r.to)}` }, this.richLabel(r.to))));
+        this.inspectLink(r.to, this.richLabel(r.to))));
     }
     switch (record.kind) {
       case 'node': case 'state': case 'factor': case 'task': case 'stage':
@@ -2268,13 +2268,13 @@ class Renderer {
       }
       case 'actor': {
         const entity = attrString(node, 'entity');
-        if (entity) specifics.push(h('p', { class: 'vs-entity' }, h('span', { [DOM.attr.generated]: true }, 'Represents '), h('a', { href: `#${DOM.canonicalId(entity)}` }, this.richLabel(entity))));
+        if (entity) specifics.push(h('p', { class: 'vs-entity' }, h('span', { [DOM.attr.generated]: true }, 'Represents '), this.inspectLink(entity, this.richLabel(entity))));
         break;
       }
       case 'event': {
         const actor = attrString(node, 'actor');
         specifics.push(h('p', { class: 'vs-event-meta', [DOM.attr.generated]: true },
-          `${attrString(node, 'kind') ?? 'event'}`, actor ? [' by ', h('a', { href: `#${DOM.canonicalId(actor)}` }, this.richLabel(actor))] : null));
+          `${attrString(node, 'kind') ?? 'event'}`, actor ? [' by ', this.inspectLink(actor, this.richLabel(actor))] : null));
         break;
       }
       case 'annotation': {
@@ -2282,7 +2282,7 @@ class Renderer {
         // An annotation on the before side counts lines of the `before` source (§14.7).
         const figure = record.parentId ? this.nodes.get(record.parentId) : undefined;
         const owner = figure ? (attrString(node, 'side') === 'before' && attrString(figure, 'before') ? attrString(figure, 'before') : attrString(figure, 'source')) : undefined;
-        if (Array.isArray(range)) specifics.push(h('p', { class: 'vs-annotation-lines', [DOM.attr.generated]: true }, `Lines ${range.join('\u2013')}`, owner ? [' of ', h('a', { href: `#${DOM.canonicalId(owner)}` }, this.richLabel(owner))] : null));
+        if (Array.isArray(range)) specifics.push(h('p', { class: 'vs-annotation-lines', [DOM.attr.generated]: true }, `Lines ${range.join('\u2013')}`, owner ? [' of ', this.inspectLink(owner, this.richLabel(owner))] : null));
         break;
       }
     }
