@@ -11,7 +11,6 @@ import { runRefs } from '../../packages/cli/src/commands/refs.ts';
 import { CliError, parseArgs } from '../../packages/cli/src/cli-util.ts';
 
 const QUEUE = new URL('../../examples/bounded-queue/index.md', import.meta.url).pathname;
-const FLOW = new URL('../../examples/mermaid-flowchart/index.md', import.meta.url).pathname;
 
 function tempRepo(example = QUEUE): { repo: string; doc: string } {
   const repo = mkdtempSync(join(tmpdir(), 'visser-retire-'));
@@ -174,26 +173,6 @@ describe('refs retire (§11.11)', () => {
 });
 
 describe('refs replace --retire for nested IDs (§11.11)', () => {
-  it('removes a Mermaid node that retire alone cannot delete', () => {
-    const { repo, doc } = tempRepo(FLOW);
-    const nodePacket = packetFor(repo, doc, 'articledb');
-    // The node lies inside the fence: retire refuses it, and replace refuses it too.
-    expect(codeOf(() => retireTarget(nodePacket, { reason: 'x' }, revision(doc), { repoRoot: repo }))).toBe('E_REF_INVALID');
-    const figure = packetFor(repo, doc, 'cdn_path');
-    const view = resolveReference(figure, { repoRoot: repo }).result;
-    const without = view.current!.sourceText.replace('    OriginApi[Origin API] -->|render query| ArticleDb[(Article database)]\n', '    OriginApi[Origin API]\n');
-    expect(without).not.toBe(view.current!.sourceText);
-    // Dropping the node without --retire fails with E_ID_RETENTION.
-    expect(codeOf(() => replaceTarget(figure, new TextEncoder().encode(without), view.currentRevision!, { repoRoot: repo }))).toBe('E_ID_RETENTION');
-    const result = replaceTarget(figure, new TextEncoder().encode(without), view.currentRevision!, { repoRoot: repo, retire: [{ id: 'articledb', reason: 'the database is out of scope' }] });
-    expect(result.retiredTargets).toEqual(['articledb']);
-    expect(validateAgainst('edit', result)).toEqual({ ok: true });
-    const after = loadBundle(doc);
-    expect(after.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    expect(after.model.targets.has('articledb')).toBe(false);
-    expect(resolveReference(nodePacket, { repoRoot: repo }).result.status).toBe('deleted');
-  });
-
   it('refuses --retire for an ID that is not nested in the target, or that the replacement keeps', () => {
     const { repo, doc } = tempRepo();
     const figure = packetFor(repo, doc, 'handoff');
@@ -226,17 +205,19 @@ describe('visser refs retire CLI', () => {
   });
 
   it('pairs repeated --retire and --reason flags for refs replace', async () => {
-    const { repo, doc } = tempRepo(FLOW);
+    const { repo, doc } = tempRepo();
     const dir = mkdtempSync(join(tmpdir(), 'visser-packets-'));
     const packetPath = join(dir, 'p.yaml');
-    writeFileSync(packetPath, showReference(doc, 'cdn_path', { repoRoot: repo }).yaml);
+    writeFileSync(packetPath, showReference(doc, 'handoff', { repoRoot: repo }).yaml);
     const view = resolveReference(parsePacket(readFileSync(packetPath, 'utf8')), { repoRoot: repo }).result;
     const replacementPath = join(dir, 'r.md');
-    writeFileSync(replacementPath, view.current!.sourceText.replace('    OriginApi[Origin API] -->|render query| ArticleDb[(Article database)]\n', '    OriginApi[Origin API]\n'));
-    const mismatched = await refs('replace', '--packet', packetPath, '--replacement', replacementPath, '--expected-revision', view.currentRevision!, '--retire', 'articledb', '--root', repo);
+    const withoutDequeue = view.current!.sourceText.replace(/\n\{% edge id="dequeue"[\s\S]*?\{% \/edge %\}/, '');
+    expect(withoutDequeue).not.toBe(view.current!.sourceText);
+    writeFileSync(replacementPath, withoutDequeue);
+    const mismatched = await refs('replace', '--packet', packetPath, '--replacement', replacementPath, '--expected-revision', view.currentRevision!, '--retire', 'dequeue', '--root', repo);
     expect(mismatched.code).toBe(2);
-    const ok = await refs('replace', '--packet', packetPath, '--replacement', replacementPath, '--expected-revision', view.currentRevision!, '--retire', 'articledb', '--reason', 'out of scope', '--root', repo, '--json');
+    const ok = await refs('replace', '--packet', packetPath, '--replacement', replacementPath, '--expected-revision', view.currentRevision!, '--retire', 'dequeue', '--reason', 'out of scope', '--root', repo, '--json');
     expect(ok.code, ok.stderr).toBe(0);
-    expect(JSON.parse(ok.stdout).retiredTargets).toEqual(['articledb']);
+    expect(JSON.parse(ok.stdout).retiredTargets).toEqual(['dequeue']);
   });
 });

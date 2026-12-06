@@ -1,7 +1,7 @@
 // Field-level math acceptance. A test tag or a suite-wide pass is not field proof.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 
@@ -23,8 +23,8 @@ const COV29_AUTHORED_FIELDS_KEY = 'COV-29/projection.authored-fields/markdown';
 
 export function mathCandidateSha256(root) {
   const paths = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' }).split('\0');
-  const inputs = [...new Set(paths)].filter(path => /^(packages|scripts|tests|fixtures|schemas|skills|examples)\//.test(path) ||
-    /^(package(-lock)?\.json|.*config\.(ts|json))$/.test(path) || path === 'docs/validation/math-rendering/coverage-fields.json').sort();
+  const inputs = [...new Set(paths)].filter(path => existsSync(join(root, path)) && (/^(packages|scripts|tests|fixtures|schemas|skills|examples)\//.test(path) ||
+    /^(package(-lock)?\.json|.*config\.(ts|json))$/.test(path) || path === 'docs/validation/math-rendering/coverage-fields.json')).sort();
   return sha256(JSON.stringify(inputs.map(path => [path, sha256(readFileSync(join(root, path)))])));
 }
 

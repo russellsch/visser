@@ -5,8 +5,6 @@ import { DOM } from '../../core/src/compiler/dom-contract.ts';
 import { FigureViewer } from './figure-viewer.ts';
 import { copyRichContent } from './rich-copy.ts';
 import { figureView } from './views.ts';
-import { renderMermaidFigures } from './mermaid.ts';
-import { mermaidSourceSelection } from './mermaid-source.ts';
 import { initializeMath, type MathExpressionRecord } from './math.ts';
 import { buildPacketYaml, codePoints, lastCodePoints, normalizeWhitespace, QUOTE_CONTEXT_MAX, QUOTE_EXACT_MAX } from './packet.ts';
 import { figureMarks, markState, registerFigures, updateMarks, words, clearHighlight, highlight, highlightInstances } from './marks.ts';
@@ -40,7 +38,6 @@ const state = {
   lastSelection: undefined as { targetId: string; exact: string; prefix: string; suffix: string } | undefined,
   // The last non-empty selection crossed a block boundary (§11.3: v1 asks for one block).
   crossBlock: false,
-  diagramSelection: false,
   expanded: false,
   printOpened: [] as HTMLDetailsElement[],
 };
@@ -669,7 +666,6 @@ function recordSelection(): void {
   const clear = () => {
     state.lastSelection = undefined;
     state.crossBlock = false;
-    state.diagramSelection = false;
   };
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
     // In reference mode, clicking a block collapses the text selection before the
@@ -678,15 +674,7 @@ function recordSelection(): void {
     if (!state.refmode) clear();
     return;
   }
-  const diagram = mermaidSourceSelection(selection.getRangeAt(0));
-  if (diagram.kind === 'unrepresentable') {
-    state.lastSelection = undefined;
-    state.crossBlock = false;
-    state.diagramSelection = true;
-    return;
-  }
-  state.diagramSelection = false;
-  const range = mathSourceRange(diagram.kind === 'source' ? diagram.range : selection.getRangeAt(0));
+  const range = mathSourceRange(selection.getRangeAt(0));
   const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
   const owner = start?.closest<HTMLElement>(`[${A.target}]`);
   const targetId = owner?.getAttribute(A.target);
@@ -824,13 +812,9 @@ function selectTarget(targetId: string, from: Element, focusPanel: boolean): voi
   const withText = button('Copy reference with selected text', 'vs-btn', () => void copyReference(targetId, true));
   withText.disabled = state.lastSelection?.targetId !== targetId;
   actions.append(copy, withText);
-  const note = from.closest('[data-vs-mermaid-derived]')
-    ? el('p', 'vs-refpanel__note', 'This arrow has no ID of its own; the reference is to the diagram. Give it an edge ID (e1@-->) to reference it.')
-    : state.diagramSelection && withText.disabled
-      ? el('p', 'vs-refpanel__note', 'To copy this selection accurately, show the diagram source and select the text there.')
-    : state.crossBlock && withText.disabled
-      ? el('p', 'vs-refpanel__note', 'Your selection spans more than one block. Select text within one block to copy it with a reference.')
-      : undefined;
+  const note = state.crossBlock && withText.disabled
+    ? el('p', 'vs-refpanel__note', 'Your selection spans more than one block. Select text within one block to copy it with a reference.')
+    : undefined;
   if (node instanceof HTMLDetailsElement) {
     actions.append(button('Open detail', 'vs-btn', () => openInspector(targetId, copy)));
   }
@@ -1451,11 +1435,10 @@ function onClick(e: MouseEvent): void {
     return;
   }
 
-  // Drawn Mermaid elements are not links; they carry the target of their list instance (§9.12).
   // Generated inspector links (a part's Relationships, Appears in, and
   // Evidence sections) and the bubble's "Open definition" link open their
   // target in the inspector as well.
-  const link = target.closest<HTMLElement>(`a.vs-cite, a.vs-detail-link, a.vs-inspect-link, a.vs-tooltip__open, a[${A.target}], a[${A.interactive}], [data-vs-mermaid-drawn][${A.interactive}]:not([data-vs-mermaid-derived])`);
+  const link = target.closest<HTMLElement>(`a.vs-cite, a.vs-detail-link, a.vs-inspect-link, a.vs-tooltip__open, a[${A.target}], a[${A.interactive}]`);
   if (link && !link.closest(`.${DOM.toolbar}, #vs-refpanel`)) {
     const id = link.getAttribute(A.term) ?? targetIdFromHref(link) ?? link.getAttribute(A.target);
     if (id && canonical(id) instanceof HTMLDetailsElement) {
@@ -1534,8 +1517,6 @@ function init(): void {
   window.addEventListener('beforeprint', beforePrint);
   window.addEventListener('afterprint', afterPrint);
   onHash();
-  // Render eagerly, not on visibility, so an early print shows the drawing (§9.12).
-  void renderMermaidFigures().then(() => { viewer.register(); applyViews(); registerFigures(); });
   const mathData = document.querySelector<HTMLMetaElement>('meta[name="vs-math-expressions"]');
   const mathWorker = (globalThis as typeof globalThis & { __visserMathWorkerSource?: string }).__visserMathWorkerSource;
   if (mathData && mathWorker) {

@@ -552,8 +552,8 @@ ${source('src_x', ['limit=100'])}`);
 });
 
 describe('catalogue (IMPROVEMENTS.md §14.10)', () => {
-  it('the new guides come after `annotated`, and `mermaid` stays last', () => {
+  it('the new guides come after `annotated`', () => {
     const names = PATTERNS.map((p) => p.name);
-    expect(names.slice(names.indexOf('annotated'))).toEqual(['annotated', 'measure', 'tree', 'steps', 'note', 'self-check', 'decision', 'mermaid']);
+    expect(names.slice(names.indexOf('annotated'))).toEqual(['annotated', 'measure', 'tree', 'steps', 'note', 'self-check', 'decision']);
   });
 });

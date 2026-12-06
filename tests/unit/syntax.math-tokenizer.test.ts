@@ -46,7 +46,7 @@ describe('standalone math tokenizer', () => {
 
   it('preserves the existing Markdoc AST across positive and negative fixture corpora', () => {
     const paths = [...fixturePaths('fixtures/positive'), ...fixturePaths('fixtures/negative')];
-    expect(paths.length).toBe(158);
+    expect(paths.length).toBe(113);
     for (const path of paths) {
       const source = readFileSync(path, 'utf8');
       const baseline = new Markdoc.Tokenizer({ allowComments: true, html: true }).tokenize(source);

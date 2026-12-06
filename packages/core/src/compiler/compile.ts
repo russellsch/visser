@@ -1,10 +1,3 @@
-import {erMathSourceMap} from '../mermaid/er-source-map.ts';
-import { infoMathSourceMap } from '../mermaid/info-source-map.ts';
-import { requirementMathSourceMap } from '../mermaid/requirement-source-map.ts';
-import { kanbanMathSourceMap } from '../mermaid/kanban-source-map.ts';
-import { radarMathSourceMap } from '../mermaid/radar-source-map.ts';
-import { sankeyMathSourceMap } from '../mermaid/sankey-source-map.ts';
-import { xyMathSourceMap } from '../mermaid/xychart-source-map.ts';
 // Static compiler (§7.2, §9, §10, §13.1, §13.2). Renders a loaded bundle into
 // deterministic HTML/SVG per the DOM contract (dom-contract.ts), plus the
 // semantic Markdown projection and public build metadata.
@@ -28,17 +21,8 @@ import { layoutGraph, type GraphInput, type GraphLayout, type LayoutFunction } f
 import { graphSvg, traceSvg } from './svg.ts';
 import { phraseKey, TermMatcher, type LinkableDefinition, type TermSegment } from './autolink.ts';
 import { BASIS_CUES, CATEGORY_CUES, DEPENDENCY_KIND_CUES, EDGE_KIND_CUES, EVENT_CUES, filterToken, hueChips, RELATION_KIND_CUES, legend, LOSS_CUE, patternChips, ROLE_CUES, showsHue, STATUS_CUES, styleFor, traceLineChips, UNSTATED_BASIS_DASH, type Chip, type PartStyle } from './encoding.ts';
-import type { MermaidFigure } from '../mermaid/types.ts';
-import { stripMermaidComments } from '../mermaid/rules.ts';
-import { mermaidMathTotal } from '../mermaid/index.ts';
-import { flowchartMathSourceMap } from '../mermaid/flowchart-source-map.ts';
-import { quadrantMathSourceMap } from '../mermaid/quadrant-source-map.ts';
-import { journeyMathSourceMap } from '../mermaid/journey-source-map.ts';
-import { stateMathSourceMap } from '../mermaid/state-source-map.ts';
-import { sequenceMathSourceMap } from '../mermaid/sequence-source-map.ts';
-import { pieMathSourceMap, timelineMathSourceMap } from '../mermaid/math-source-map.ts';
 import { parsedMathRequests, validateMath, mathKey, type MathConversion } from '../math/validate.ts';
-import { insertedMathCost, reserveMathOccurrences } from '../math/policy.ts';
+import { EMPTY_MATH_RESOURCE_TOTAL, insertedMathCost, reserveMathOccurrences } from '../math/policy.ts';
 import { parseMathTextRuns } from '../syntax/math-runs.ts';
 import { MATH_TEXT_ATTRIBUTES } from '../syntax/profile.ts';
 import type { ExtensionBinding } from '../extensions/registry.ts';
@@ -96,9 +80,6 @@ export type CompileResult = {
   files: OutputFile[];
   manifest: BuildManifest;
   diagnostics: Diagnostic[];
-  // True when index.html contains a Mermaid figure: the page needs mermaid.js
-  // and the Mermaid-page Content Security Policy (§9.12).
-  needsMermaid: boolean;
   needsMath?: boolean;
 };
 
@@ -115,24 +96,17 @@ export const GRAPH_MAX_NODES = 200;
 export const GRAPH_MAX_EDGES = 400;
 
 /**
- * Content Security Policy for a page (§15.3, §9.12). Pages with a Mermaid figure,
- * and only those, add 'unsafe-inline' to style-src: Mermaid measures text with
- * inline styles while it draws. Every other directive is unchanged. The meta
- * element cannot carry frame-ancestors, so only the header form includes it.
+ * Content Security Policy for a page (§15.3). The meta element cannot carry
+ * frame-ancestors, so only the header form includes it.
  */
-export function contentSecurityPolicy(options: { mermaid: boolean; math?: boolean; delivery: 'header' | 'meta' }): string {
+export function contentSecurityPolicy(options: { math?: boolean; delivery: 'header' | 'meta' }): string {
   return [
-    "default-src 'none'", "script-src 'self'", options.mermaid ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    "default-src 'none'", "script-src 'self'", "style-src 'self'",
     "img-src 'self'", "font-src 'none'", "connect-src 'none'", "object-src 'none'", "base-uri 'none'",
     "form-action 'none'", "frame-src 'none'", ...(options.delivery === 'header' ? ["frame-ancestors 'none'"] : []),
     ...(options.math ? ['worker-src blob:'] : []),
   ].join('; ');
 }
-
-const MERMAID_KIND_TEXT: Record<string, string> = {
-  'mermaid-node': 'node', 'mermaid-group': 'group', 'mermaid-state': 'state', 'mermaid-participant': 'participant',
-  'mermaid-edge': 'edge', 'mermaid-transition': 'transition', 'mermaid-message': 'message',
-};
 
 const ENTITY_KINDS = new Set(['definition', 'source', 'detail']);
 
@@ -147,7 +121,7 @@ const linkOnlyNotice = (): HNode => h('p', { class: 'vs-link-only', [DOM.attr.ge
 const COMPONENTS = new Set(['flowchart', 'graph', 'trace', 'annotated', 'transform', 'compare']);
 // Figure/component root kinds (matches COMPONENT_ROOTS in model/targets.ts): a
 // figure's owned parts group under "Figure: <title>" in the appendix (F3).
-const FIGURE_KINDS = new Set(['flowchart', 'graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'mermaid', 'extension']);
+const FIGURE_KINDS = new Set(['flowchart', 'graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'extension']);
 
 // Graph-like families share one kernel (§9.1): graph modes plus transform
 // and domain (docs/IMPROVEMENTS.md §5.4).
@@ -194,7 +168,6 @@ class Renderer {
   readonly images = new Map<string, OutputFile>(); // bundle path -> output asset
   readonly layout: LayoutFunction;
   readonly options: CompileOptions;
-  usesMermaid = false;
   // The line diff of each annotated figure with a `before` source. The page
   // and the text projection share it, so a build computes it once (phase 6a
   // review C1).
@@ -269,7 +242,7 @@ class Renderer {
   }
 
   instance(id: string, instanceId: string, content: Child, visible: VisibleInspectionContent = {}, attrs: Record<string, unknown> = {}, plainTag: 'span' | 'div' = 'span'): HNode {
-    if (typeof content === 'string' && !this.targets.get(id)?.kind.startsWith('mermaid-')) content = this.richText(content, id);
+    if (typeof content === 'string') content = this.richText(content, id);
     const depth = this.depth(id, visible);
     const { 'aria-label': suppliedLabel, ...instanceAttrs } = attrs;
     const common = { ...instanceAttrs, id: instanceId, [DOM.attr.target]: id, [DOM.attr.depth]: depth };
@@ -292,7 +265,7 @@ class Renderer {
     const node = this.nodes.get(id);
     if (node?.type === 'heading') return this.withoutLinks(() => this.inlines(node));
     const authored = node && (attrString(node, 'label') ?? attrString(node, 'term') ?? attrString(node, 'title'));
-    return !authored || this.targets.get(id)?.kind.startsWith('mermaid-') ? this.label(id) : this.richText(this.label(id), id);
+    return !authored ? this.label(id) : this.richText(this.label(id), id);
   }
 
   /** Designated decoded attributes only; never reinterpret Markdown text/code. */
@@ -1665,120 +1638,6 @@ class Renderer {
 
   // --- Appendix -------------------------------------------------------------
 
-  // --- Mermaid (§9.12) --------------------------------------------------------
-
-  mermaidFigures(): Map<string, MermaidFigure> {
-    return (this.bundle.model as { mermaid?: Map<string, MermaidFigure> }).mermaid ?? new Map();
-  }
-
-  /** The Mermaid figure that owns a target, for element and relationship targets. */
-  mermaidOwner(id: string): MermaidFigure | undefined {
-    for (const figure of this.mermaidFigures().values()) {
-      if (figure.elements.some((e) => e.id === id) || figure.relationships.some((r) => r.id === id)) return figure;
-    }
-    return undefined;
-  }
-
-  mermaid(id: string, node: MNode): HNode {
-    this.usesMermaid = true;
-    const fence = node.children.find((c) => c.type === 'fence');
-    const figure: MermaidFigure = this.mermaidFigures().get(id) ?? {
-      figureId: id,
-      diagramType: 'other',
-      declaredType: '',
-      source: String(fence?.attributes['content'] ?? ''),
-      parsed: false,
-      elements: [],
-      relationships: [],
-    };
-    const question = attrString(node, 'question') ?? '';
-    const title = attrString(node, 'title') ?? this.label(id);
-    const interpretation = this.blocks({ ...node, children: node.children.filter((c) => c.type !== 'fence') });
-    // Whole-line `%%` comments never reach the page; the runtime renders from this text (§13.5).
-    const source = h('pre', { class: 'vs-mermaid-source' }, h('code', { class: 'language-mermaid' }, this.safeText(stripMermaidComments(figure.source), id)));
-    const mathSource = figure.mathLabels ? pieMathSourceMap(figure, this.bundle.parsed.rawBytes)
-      : figure.timelineMathLabels ? timelineMathSourceMap(figure, this.bundle.parsed.rawBytes)
-      : figure.flowchartMath ? flowchartMathSourceMap({ ...figure, flowchartMath: figure.flowchartMath }, this.bundle.parsed.rawBytes)
-      : figure.sequenceMath ? sequenceMathSourceMap({ ...figure, sequenceMath: figure.sequenceMath }, this.bundle.parsed.rawBytes)
-      : figure.requirementMath ? requirementMathSourceMap({ ...figure, requirementMath: figure.requirementMath }, this.bundle.parsed.rawBytes)
-      : figure.infoMath ? infoMathSourceMap({ ...figure, infoMath: figure.infoMath }, this.bundle.parsed.rawBytes)
-      : figure.erMath ? erMathSourceMap({ ...figure, erMath: figure.erMath }, this.bundle.parsed.rawBytes)
-      : figure.kanbanMath ? kanbanMathSourceMap({ ...figure, kanbanMath: figure.kanbanMath }, this.bundle.parsed.rawBytes)
-      : figure.radarMath ? radarMathSourceMap({ ...figure, radarMath: figure.radarMath }, this.bundle.parsed.rawBytes)
-      : figure.sankeyMath ? sankeyMathSourceMap({ ...figure, sankeyMath: figure.sankeyMath }, this.bundle.parsed.rawBytes)
-      : figure.xyMath ? xyMathSourceMap({ ...figure, xyMath: figure.xyMath }, this.bundle.parsed.rawBytes)
-      : figure.quadrantMath ? quadrantMathSourceMap({ ...figure, quadrantMath: figure.quadrantMath }, this.bundle.parsed.rawBytes)
-      : figure.journeyMath ? journeyMathSourceMap({ ...figure, journeyMath: figure.journeyMath }, this.bundle.parsed.rawBytes)
-      : figure.stateMath ? stateMathSourceMap({ ...figure, stateMath: figure.stateMath }, this.bundle.parsed.rawBytes) : undefined;
-    const arrow = (text: string) => h('span', { [DOM.attr.generated]: true }, text);
-    let lists: Child = null;
-    if (figure.parsed) {
-      const nodeList = h('ul', { class: 'vs-node-list', 'aria-label': 'Elements' },
-        figure.elements.map((e) => h('li', {},
-          this.instance(e.id, DOM.listInstanceId(id, e.id), this.label(e.id), { context: [
-            ...(e.initial ? ['mermaid:initial'] : []), ...(e.terminal ? ['mermaid:terminal'] : []), ...(e.members?.length ? ['mermaid:members'] : []),
-          ] }, { [DOM.attr.mermaidKey]: e.renderKey }),
-          h('span', { class: 'vs-note', [DOM.attr.generated]: true }, ` (${MERMAID_KIND_TEXT[e.kind] ?? e.kind}${e.initial ? ', initial' : ''}${e.terminal ? ', terminal' : ''})`))));
-      const relList = h('ol', { class: 'vs-rel-list', 'aria-label': 'Relationships' },
-        figure.relationships.map((r) => h('li', {}, r.referenceable
-          ? this.instance(r.id, DOM.listInstanceId(id, r.id), [this.label(r.from), arrow(' \u2192 '), this.safeText(r.label || MERMAID_KIND_TEXT[r.kind] || r.kind, id), arrow(' \u2192 '), this.label(r.to)], { context: [`mermaid:${r.id}`] }, { [DOM.attr.rel]: r.id, [DOM.attr.mermaidKey]: r.renderKey })
-          : h('span', { id: DOM.listInstanceId(id, r.id), [DOM.attr.target]: id, [DOM.attr.rel]: r.id, [DOM.attr.mermaidKey]: r.renderKey }, this.richLabel(r.from), arrow(' \u2192 '), this.safeText(r.label || MERMAID_KIND_TEXT[r.kind] || r.kind, id), arrow(' \u2192 '), this.label(r.to)))));
-      lists = h('div', { class: 'vs-lists' }, nodeList, relList);
-    }
-    return h('figure', {
-      class: 'vs-figure vs-mermaid', ...this.canonical(id), [DOM.attr.mermaid]: figure.diagramType,
-      'data-vs-mermaid-math': [...figure.mathLabels ?? [], ...figure.timelineMathLabels ?? [],
-        ...figure.flowchartMath?.records ?? [], ...figure.sequenceMath?.records ?? [], ...figure.journeyMath?.records ?? [], ...figure.quadrantMath?.records ?? [], ...figure.xyMath?.records ?? [], ...figure.sankeyMath?.records ?? [], ...figure.radarMath?.records ?? [], ...figure.requirementMath?.records ?? [], ...figure.kanbanMath?.records ?? []].some(record => record.parts.some(part => part.kind === 'math')) || (figure.erMath?.total.occurrences ?? 0) > 0 || (figure.infoMath?.total.occurrences ?? 0) > 0 || (figure.stateMath?.total.occurrences ?? 0) > 0 ? true : undefined,
-      'data-vs-mermaid-hidden-keys': figure.flowchartMath ? JSON.stringify(figure.flowchartMath.hiddenKeys ?? []) : undefined,
-      'data-vs-mermaid-state-slots': figure.stateMath ? JSON.stringify(figure.stateMath.slots.filter(slot => slot.parts.some(part => part.kind === 'math')).map(({key,ownerKind,ownerId,domId,shape,role,inputPath,parts}) => ({key,ownerKind,ownerId,domId,shape,role,inputPath,formulas:parts.flatMap(part => part.kind === 'math' ? [part.tex] : [])}))) : undefined,
-      'data-vs-mermaid-flowchart-slots': figure.flowchartMath ? JSON.stringify(figure.flowchartMath.slots.map(({ key, kind, id }) => ({ key, kind, id }))) : undefined,
-      'data-vs-mermaid-source-map': mathSource && (figure.xyMath || figure.radarMath || figure.requirementMath || figure.kanbanMath || figure.erMath || figure.infoMath || mathSource.labels.some(label => label.expressions.length > 0)) ? JSON.stringify(mathSource) : undefined,
-      [DOM.attr.question]: question, 'aria-describedby': `vs-q-${id}`, [DOM.attr.views]: figure.parsed ? 'map list' : undefined,
-    },
-      h('figcaption', { id: `vs-t-${id}` }, this.richText(title, id)),
-      h('p', { id: `vs-q-${id}`, class: 'vs-sr' }, this.richText(question, id)),
-      interpretation,
-      h('div', { class: 'vs-viewport', tabindex: '0', role: 'region', 'aria-label': `Diagram: ${this.label(id)}`, id: DOM.mermaidRenderId(id), [DOM.attr.viewport]: true, [DOM.attr.mermaidRender]: true }),
-      source,
-      figure.parsed ? null : h('p', { class: 'vs-mermaid-note', [DOM.attr.generated]: true },
-        'The parts of this diagram are not individually inspectable; its source above holds the full content.'),
-      lists,
-      h('p', { class: 'vs-mermaid-notice', role: 'status', hidden: true, [DOM.attr.generated]: true }));
-  }
-
-  /** Canonical detail for a target inside a Mermaid figure (§9.12). */
-  mermaidDetail(record: TargetRecord): HNode {
-    const figure = this.mermaidOwner(record.id);
-    const specifics: Child[] = [];
-    const figureId = figure?.figureId ?? record.parentId;
-    if (figureId) {
-      specifics.push(h('p', { class: 'vs-entity', [DOM.attr.generated]: true }, 'In diagram ',
-        h('a', { href: `#${DOM.canonicalId(figureId)}` }, this.richLabel(figureId))));
-    }
-    const rels = figure?.relationships.filter((r) => r.from === record.id || r.to === record.id || r.id === record.id) ?? [];
-    if (rels.length > 0) {
-      specifics.push(h('ul', { class: 'vs-mermaid-rels' }, rels.map((r) => h('li', {},
-        this.inspectLink(r.from, this.richLabel(r.from)),
-        h('span', { [DOM.attr.generated]: true }, ' \u2192 '), this.safeText(r.label || MERMAID_KIND_TEXT[r.kind] || r.kind, record.id),
-        h('span', { [DOM.attr.generated]: true }, ' \u2192 '),
-        this.inspectLink(r.to, this.richLabel(r.to))))));
-    }
-    const element = figure?.elements.find((e) => e.id === record.id);
-    if (element?.initial) specifics.push(h('p', { class: 'vs-mermaid-marker', [DOM.attr.generated]: true }, 'Initial state'));
-    if (element?.terminal) specifics.push(h('p', { class: 'vs-mermaid-marker', [DOM.attr.generated]: true }, 'Terminal state'));
-    if (element?.members && element.members.length > 0) {
-      specifics.push(h('p', { class: 'vs-mermaid-members' }, h('span', { [DOM.attr.generated]: true }, 'Contains '),
-        element.members.map((m, i) => [i > 0 ? ', ' : '', this.inspectLink(m, this.richLabel(m))])));
-    }
-    // Mermaid parts have no authored body, but generated relationships and
-    // state markers can still make their inspector useful.
-    const cue = this.cueWord(record);
-    const bare = this.profile(record.id).depth === 'bare';
-    return h('details', { class: `vs-detail vs-kind-${record.kind}${bare ? ' vs-detail-bare' : ''}`, ...this.canonical(record.id), [DOM.attr.cue]: cue },
-      h('summary', {}, this.richLabel(record.id), h('span', { class: 'vs-kind', [DOM.attr.generated]: true }, ` \u00b7 ${cue}`)),
-      h('div', { class: 'vs-detail-body' }, specifics));
-  }
-
   evidence(id: string): Child {
     const ids = this.relationship(id)?.evidenceIds ?? [];
     if (ids.length === 0) return null;
@@ -1924,7 +1783,7 @@ class Renderer {
       // A tree entry's cue is its role; a reading's is its value status (§14.4, §14.5).
       case 'entry': return a('role') ?? 'entry';
       case 'reading': return a('valueStatus') ?? 'reading';
-      default: return MERMAID_KIND_TEXT[record.kind] ?? record.kind;
+      default: return record.kind;
     }
   }
 
@@ -2230,7 +2089,6 @@ class Renderer {
   }
 
   detail(record: TargetRecord): HNode {
-    if (record.kind.startsWith('mermaid-') || !this.nodes.has(record.id)) return this.mermaidDetail(record);
     const node = this.nodes.get(record.id)!;
     const part = this.isPart(record);
     const specifics: Child[] = [];
@@ -2356,7 +2214,6 @@ class Renderer {
       else if (record.kind === 'annotated') out.push(this.annotated(id, child));
       else if (record.kind === 'compare') out.push(this.compare(id, child));
       else if (record.kind === 'domain') out.push(await this.graph(id, child));
-      else if (record.kind === 'mermaid') out.push(this.mermaid(id, child));
       else if (record.kind === 'extension') out.push(this.extension(id, child));
       else if (record.kind === 'note') out.push(this.note(id, child));
       else if (record.kind === 'self-check') out.push(this.selfCheck(id, child));
@@ -2594,8 +2451,7 @@ export async function compileDocument(bundle: LoadedBundle, toolkit: Toolkit, op
   if (upstream.length > 0 || !bundle.docId || !bundle.sourceRevision || !bundle.manifest) {
     throw new CompileError(upstream.length > 0 ? bundle.diagnostics : [{ code: 'E_SYNTAX', severity: 'error', message: 'bundle has no docId or source revision', path: 'index.md' }]);
   }
-  const mermaidTotal = mermaidMathTotal(bundle.model.mermaid.values());
-  const mathValidation = await validateMath(parsedMathRequests(bundle.parsed), { initialTotal: mermaidTotal });
+  const mathValidation = await validateMath(parsedMathRequests(bundle.parsed));
   if (mathValidation.diagnostics.some(d => d.severity === 'error')) throw new CompileError(mathValidation.diagnostics);
   const effectiveRenderOptions = { audience: options.audience, includeSource: options.includeSource, layoutFallback: options.layoutFallback };
   // Extensions that run for this build are part of its identity (§4.4, §7.4).
@@ -2628,7 +2484,7 @@ export async function compileDocument(bundle: LoadedBundle, toolkit: Toolkit, op
     const topLevel = [...r.targets.values()].filter((t) => t.parentId === undefined);
     const firstIsH1 = topLevel[0]?.kind === 'heading' && r.nodes.get(topLevel[0].id)?.attributes['level'] === 1;
     const visibleTitle = firstIsH1 ? null : r.richText(title);
-    let mathTotal = mermaidTotal;
+    let mathTotal = EMPTY_MATH_RESOURCE_TOTAL;
     for (const key of r.mathOccurrences) {
       const conversion = mathValidation.conversions.get(key);
       if (!conversion) throw new CompileError([{ code: 'E_MATH', severity: 'error', message: 'rendered math was not validated', path: 'index.md' }]);
@@ -2654,15 +2510,10 @@ export async function compileDocument(bundle: LoadedBundle, toolkit: Toolkit, op
     const [firstBlock, ...restBlocks] = mainContent;
     const titleBlocks: Child[] = firstIsH1 ? [firstBlock] : [];
     const bodyBlocks: Child[] = firstIsH1 ? restBlocks : mainContent;
-    // Fail closed: a Mermaid page never loads mermaid.js without an SRI digest (§9.12).
-    const mermaidIntegrity = toolkit.integrity?.['mermaid.js'];
-    if (r.usesMermaid && !(mermaidIntegrity && /^sha384-[A-Za-z0-9+/]+={0,2}$/.test(mermaidIntegrity))) {
-      throw new CompileError([{ code: 'E_INTEGRITY', severity: 'error', message: 'this page has a Mermaid figure, but the toolkit gives no sha384 integrity digest for mermaid.js', path: 'index.md' }]);
-    }
     const doc = h('html', { lang: 'en' },
       h('head', {},
         h('meta', { charset: 'utf-8' }),
-        h('meta', { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy({ mermaid: r.usesMermaid, math: needsMath, delivery: 'meta' }) }),
+        h('meta', { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy({ math: needsMath, delivery: 'meta' }) }),
         h('meta', { name: 'referrer', content: 'no-referrer' }),
         h('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
         fm['visibility'] !== 'public' ? h('meta', { name: 'robots', content: 'noindex, nofollow' }) : null,
@@ -2670,9 +2521,7 @@ export async function compileDocument(bundle: LoadedBundle, toolkit: Toolkit, op
         h('link', { rel: 'stylesheet', href: `${assetBase}/reader.css`, integrity: cssSha ? integrity(cssSha) : undefined }),
         needsMath ? h('meta', { name: 'vs-math-expressions', content: JSON.stringify([...r.mathExpressions.values()]) }) : null,
         needsMath ? h('script', { src: `${assetBase}/math.js`, defer: true, integrity: integrity(mathSha!) }) : null,
-        h('script', { src: `${assetBase}/reader.js`, defer: true, integrity: jsSha ? integrity(jsSha) : undefined }),
-        // The runtime loads mermaid.js with this integrity value only on pages that need it (§9.12).
-        r.usesMermaid ? h('meta', { name: DOM.mermaidMeta, content: mermaidIntegrity }) : null),
+        h('script', { src: `${assetBase}/reader.js`, defer: true, integrity: jsSha ? integrity(jsSha) : undefined })),
       h('body', {},
         h('nav', { class: DOM.toolbar, 'aria-label': 'Document tools', hidden: true },
           // "Contents" is the one primary-styled action; the rest are plain-text
@@ -2722,8 +2571,8 @@ export async function compileDocument(bundle: LoadedBundle, toolkit: Toolkit, op
     ...(executed.length > 0 ? { extensions: executed } : {}),
     sourceFiles: bundle.manifest.files.map((f) => ({ path: f.path, sha256: f.sha256 })),
     outputFiles: files.map((f) => ({ path: f.path.slice(directory.length + 1), sha256: sha256Hex(f.bytes), mediaType: f.mediaType })),
-    assets: ['reader.css', 'reader.js', ...(r.usesMermaid ? ['mermaid.js'] : []), ...(r.mathExpressions.size ? ['math.js'] : [])].map((path) => ({ packSha256: toolkit.sha256, path, ...(toolkit.assets?.[path] ? { sha256: toolkit.assets[path] } : {}) })),
+    assets: ['reader.css', 'reader.js', ...(r.mathExpressions.size ? ['math.js'] : [])].map((path) => ({ packSha256: toolkit.sha256, path, ...(toolkit.assets?.[path] ? { sha256: toolkit.assets[path] } : {}) })),
   };
   add('build.json', encoder.encode(canonicalJSON(manifest) + '\n'), 'application/json');
-  return { docId, sourceRevision, buildId, directory, files, manifest, diagnostics: r.diagnostics, needsMermaid: r.usesMermaid, needsMath: r.mathExpressions.size > 0 };
+  return { docId, sourceRevision, buildId, directory, files, manifest, diagnostics: r.diagnostics, needsMath: r.mathExpressions.size > 0 };
 }

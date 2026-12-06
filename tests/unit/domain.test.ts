@@ -11,7 +11,6 @@ import { loadBundle, type LoadedBundle } from '../../packages/core/src/model/bun
 import { compileDocument } from '../../packages/core/src/compiler/index.ts';
 import { firstSentence, projectText } from '../../packages/core/src/model/project.ts';
 import { reviewDocument } from '../../packages/core/src/review/index.ts';
-import { nativeFor } from '../../packages/core/src/review/shape.ts';
 import { layoutGraph, domainCost, DOMAIN_BESIDE_WIDTH, MAX_FIGURE_WIDTH } from '../../packages/core/src/compiler/layout.ts';
 import { h, UnsafeMarkupError } from '../../packages/core/src/compiler/html.ts';
 
@@ -408,10 +407,5 @@ describe('review prompts that point to a domain (IMPROVEMENTS.md §5.6, §6.2)',
     expect(density(doc(domain('{% concept id="c_order" label="Order" definition="def_order" /%}'))).map((d) => d.message))
       .toEqual(['review: dm shows 1 concept; a domain shows how 2 or more terms relate; for one term, use the definition alone']);
     expect(density(doc(domain(TWO)))).toEqual([]);
-  });
-
-  it('W_MERMAID names `domain` for an ER or a class diagram', () => {
-    expect(nativeFor('erDiagram')).toContain('`domain`');
-    expect(nativeFor('classDiagram')).toContain('`domain`');
   });
 });

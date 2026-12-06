@@ -22,7 +22,7 @@ export type Context = {
 };
 
 /** Tags that draw a figure on the page. */
-export const FIGURE_TAGS = new Set(['graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'mermaid', 'extension']);
+export const FIGURE_TAGS = new Set(['graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'extension']);
 const MAIN_PROSE_KINDS = new Set(['heading', 'paragraph', 'list', 'table', 'blockquote']);
 // A note and a self-check are prose too (IMPROVEMENTS.md §14.2, §14.3).
 const PROSE_KINDS = new Set(['heading', 'paragraph', 'list', 'table', 'definition', 'detail', 'note', 'self-check']);

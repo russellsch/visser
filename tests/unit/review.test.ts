@@ -12,7 +12,7 @@ const fixtures = join(root, 'tests/fixtures/editorial');
 const REVIEW_CODES = ['W_JARGON', 'W_VISUAL_DENSITY', 'W_EVIDENCE_GAP', 'W_WALKTHROUGH_VALUE'];
 // The prose, shape, and term prompts (IMPROVEMENTS.md §6.2, §11.3, §12.4, §13.6); tests/unit/review.prose.test.ts covers them.
 const ALL_REVIEW_CODES = [...REVIEW_CODES, 'W_SENTENCE_LENGTH', 'W_PASSIVE', 'W_CONTRACTION', 'W_VAGUE_QUANTITY', 'W_SYNONYM', 'W_READER',
-  'W_LENGTH', 'W_FIGURE_COUNT', 'W_LATE_FIGURE', 'W_LABEL_LENGTH', 'W_DUPLICATE', 'W_HEADING', 'W_MERMAID', 'W_TERM_UNUSED', 'W_TERM_COLLISION',
+  'W_LENGTH', 'W_FIGURE_COUNT', 'W_LATE_FIGURE', 'W_LABEL_LENGTH', 'W_DUPLICATE', 'W_HEADING', 'W_TERM_UNUSED', 'W_TERM_COLLISION',
   // The component prompts of IMPROVEMENTS.md §14; tests/unit/components.test.ts covers them.
   'W_NOTE_DENSITY', 'W_SELF_CHECK', 'W_DETAIL_VALUE'];
 

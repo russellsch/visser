@@ -4,8 +4,6 @@ import { nativeEmphasis } from './presentation.ts';
 // `visser-text/1` ID line so tests can extract target IDs.
 import type { ParsedSource, TargetId, TargetRecord } from '../types.ts';
 import { buildTargetRecords, inlineText, type EquationEntry, type MNode, type SemanticRelationship } from './targets.ts';
-import type { MermaidFigure } from '../mermaid/types.ts';
-import { stripMermaidComments } from '../mermaid/rules.ts';
 import { inCitationOrder, sourceOrder } from './citations.ts';
 import { excerptLines, lineDiff, type DiffRow } from './diff.ts';
 
@@ -168,7 +166,6 @@ type Context = {
   nodes: Map<TargetId, MNode>;
   relationships: SemanticRelationship[];
   targetNodes: Set<MNode>;
-  mermaid: Map<TargetId, MermaidFigure>;
   equations: Map<TargetId, EquationEntry>;
   // The line diff of each annotated figure with a `before` source, when the
   // compiler already computed it for the page (phase 6a review C1).
@@ -583,37 +580,6 @@ function renderComponent(ctx: Context, record: TargetRecord, node: MNode): strin
   return out;
 }
 
-/** A Mermaid figure (§9.12): source text always; elements and relationships for parsed types. */
-function renderMermaid(ctx: Context, record: TargetRecord, node: MNode, figure: MermaidFigure | undefined): string[] {
-  const out: string[] = [`**mermaid (${figure?.declaredType || 'diagram'}): ${attr(node, 'title') ?? record.label}**`];
-  const question = attr(node, 'question');
-  if (question) out.push(`Question: ${question}`);
-  // Interpretation, then the fenced Mermaid source without whole-line `%%` comments (§13.5).
-  const shown = {
-    ...node,
-    children: node.children.map((c) => c.type === 'fence'
-      ? { ...c, attributes: { ...c.attributes, content: stripMermaidComments(String(c.attributes['content'] ?? '')) } }
-      : c),
-  } as MNode;
-  const body = bodyOf(ctx, shown);
-  if (body) out.push(body);
-  if (!figure || !figure.parsed) {
-    out.push('Figure-level Mermaid diagram: its elements are not individually inspectable; the source above is the text form.');
-    return out;
-  }
-  for (const e of figure.elements) {
-    const marks = `${e.initial ? ' (initial)' : ''}${e.terminal ? ' (terminal)' : ''}`;
-    const lines = [idLine(e.id), `${e.kind.replace('mermaid-', 'Mermaid ')} ${e.label}${marks}${e.name !== e.label ? ` (name: ${e.name})` : ''}`];
-    if (e.members && e.members.length > 0) lines.push(`members: ${e.members.join(', ')}`);
-    out.push(lines.join('\n'));
-  }
-  for (const r of figure.relationships) {
-    const line = relationshipLine(ctx, r.id) ?? `${r.from} --[${r.kind}; ${r.label}]--> ${r.to}`;
-    out.push(r.referenceable ? `${idLine(r.id)}\n${line}` : line);
-  }
-  return out;
-}
-
 function renderEntity(ctx: Context, record: TargetRecord, node: MNode): string[] {
   if (record.kind === 'definition') {
     return [`**Definition: ${record.label}**`, bodyOf(ctx, node)].filter((s) => s !== '');
@@ -639,7 +605,6 @@ export function projectText(parsed: ParsedSource, targets?: Map<TargetId, Target
     nodes: model.nodes,
     relationships: model.relationships,
     targetNodes: new Set(model.nodes.values()),
-    mermaid: model.mermaid,
     equations: model.equations,
     diffs,
   };
@@ -654,10 +619,6 @@ export function projectText(parsed: ParsedSource, targets?: Map<TargetId, Target
     const node = ctx.nodes.get(record.id)!;
     if (record.kind === 'equation') {
       blocks.push(equationBlock(ctx, record));
-      continue;
-    }
-    if (record.kind === 'mermaid') {
-      blocks.push([idLine(record.id), renderMermaid(ctx, record, node, ctx.mermaid.get(record.id)).join('\n\n')].join('\n'));
       continue;
     }
     // A note reads "Limit: …"; a self-check gives the question, then the answer (§14.2, §14.3).

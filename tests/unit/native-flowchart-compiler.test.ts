@@ -40,7 +40,6 @@ function html(result: Awaited<ReturnType<typeof compileDocument>>) {return new T
 describe('native flowchart compiler @FCcompiler', () => {
  it('uses native shapes, stable original references and existing canonical details', async () => {
   const b=bundle(); const result=await compileDocument(b,toolkit,options); const page=html(result);
-  expect(result.needsMermaid).toBe(false);
   expect(page).toContain('data-vs-flowchart="true"');
   expect(page).toContain('vs-flow-decision');expect(page).toContain('vs-flow-terminal');
   expect(page).toContain('vs-flow-group-color-teal');
@@ -97,7 +96,7 @@ describe('native flowchart compiler @FCcompiler', () => {
   const page=html(result);
   expect(page).toContain('data-vs-math');expect(page).toContain('q &lt; C');
   expect(page).toContain('data-vs-fold-initial="true"');expect(page).toContain('vs-math-expressions');
-  expect(result.needsMermaid).toBe(false);expect(result.needsMath).toBe(true);
+  expect(result.needsMath).toBe(true);
  });
 
 });

@@ -164,7 +164,6 @@ const SPECS: Record<string, TagSpec> = {
   },
   steps: { required: { id: 'id' }, optional: {}, parents: STEPS_PARENTS },
   step: { required: { id: 'id', label: 'string', targets: 'ids' }, optional: {}, parents: ['steps'] },
-  mermaid: { required: { ...VISUAL }, optional: {} },
   extension: { required: { ...VISUAL, use: 'string' }, optional: {}, open: true },
   part: { required: { id: 'id', label: 'string' }, optional: {}, parents: ['extension'], open: true },
   annotation: {
@@ -461,24 +460,6 @@ export function validateDocument(parsed: ParsedSource, model: TargetModel, asset
     if (parts > GRAPH_MAX_NODES) report('E_LIMIT', `extension ${t.id} has ${parts} parts; the limit is ${GRAPH_MAX_NODES}`, t);
     if (typeof t.attributes['use'] === 'string' && !/^[a-z][a-z0-9-]{0,63}$/.test(t.attributes['use'] as string)) {
       report('E_SYNTAX', `extension ${t.id}: \`use\` must be an extension name such as timeline-lanes`, t);
-    }
-  }
-
-  // Mermaid figures (§9.12): an optional interpretation, then exactly one ```mermaid fence.
-  for (const t of parsed.targets) {
-    if (t.tagName !== 'mermaid') continue;
-    const node = model.nodes.get(t.id);
-    if (!node) continue;
-    const fences = node.children.filter((c) => c.type === 'fence');
-    if (fences.length !== 1) {
-      report('E_SYNTAX', `mermaid ${t.id} must contain exactly one \`\`\`mermaid fence, not ${fences.length}`, t);
-    } else if (fences[0]!.attributes['language'] !== 'mermaid') {
-      report('E_SYNTAX', `mermaid ${t.id}: the fence language must be \`mermaid\``, t);
-    }
-    for (const child of node.children) {
-      if (child.type !== 'fence' && child.type !== 'paragraph') {
-        report('E_SYNTAX', `mermaid ${t.id} may contain only interpretation paragraphs and the fence, not ${child.type === 'tag' ? `a ${child.tag} tag` : `a ${child.type}`}`, t);
-      }
     }
   }
 

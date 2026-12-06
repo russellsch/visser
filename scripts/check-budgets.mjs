@@ -114,15 +114,11 @@ const check = visser(['check', doc, '--json']);
 const checkJson = JSON.parse(check.stdout);
 
 const source = readFileSync(doc, 'utf8');
-const figures = [...source.matchAll(/\{% (graph|trace|transform|compare|mermaid) id="([^"]+)"(?: mode="([a-z]+)")?[^%]*%\}([\s\S]*?)\{% \/\1 %\}/g)].map((m) => {
+const figures = [...source.matchAll(/\{% (graph|trace|transform|compare|domain) id="([^"]+)"(?: mode="([a-z]+)")?[^%]*%\}([\s\S]*?)\{% \/\1 %\}/g)].map((m) => {
   const body = m[4];
   const count = (tags) => tags.reduce((n, t) => n + (body.match(new RegExp(`\\{% ${t} `, 'g'))?.length ?? 0), 0);
-  let nodes = count(['node', 'state', 'factor', 'task', 'actor', 'stage', 'option']);
-  let edges = count(['edge', 'transition', 'causal-link', 'dependency', 'event', 'conversion', 'cell']);
-  if (m[1] === 'mermaid') {
-    nodes = new Set([...body.matchAll(/\b(S\d+)\[/g)].map((x) => x[1])).size;
-    edges = (body.match(/-->/g) ?? []).length;
-  }
+  const nodes = count(['node', 'state', 'factor', 'task', 'actor', 'stage', 'option', 'concept']);
+  const edges = count(['edge', 'transition', 'causal-link', 'dependency', 'event', 'conversion', 'cell', 'relation']);
   return { id: m[2], family: m[3] ? `${m[1]}:${m[3]}` : m[1], nodes, edges };
 });
 const families = new Set(figures.map((f) => f.family));
@@ -149,13 +145,12 @@ const html = readFileSync(join(out, page), 'utf8');
 // Shared assets.
 const readerJs = gz(join(release, 'browser', 'reader.js'));
 const readerCss = gz(join(release, 'browser', 'reader.css'));
-const mermaidBytes = statSync(join(release, 'browser', 'mermaid.js')).size;
 const mathBytes = statSync(join(release, 'browser', 'math.js')).size;
 const mathGzip = gz(join(release, 'browser', 'math.js'));
 reported.math = { bytes: mathBytes, gzip: mathGzip };
 gate('conditional math JS raw', mathBytes <= LIMITS.mathJsBytes, mathBytes, LIMITS.mathJsBytes);
 gate('conditional math JS gzip -9', mathGzip <= LIMITS.mathJsGzip, mathGzip, LIMITS.mathJsGzip);
-reported.assets = { readerJsBytes: statSync(join(release, 'browser', 'reader.js')).size, readerJsGzip: readerJs, readerCssBytes: statSync(join(release, 'browser', 'reader.css')).size, readerCssGzip: readerCss, mermaidBytes, mermaidGzip: gz(join(release, 'browser', 'mermaid.js')) };
+reported.assets = { readerJsBytes: statSync(join(release, 'browser', 'reader.js')).size, readerJsGzip: readerJs, readerCssBytes: statSync(join(release, 'browser', 'reader.css')).size, readerCssGzip: readerCss };
 reported.page = { htmlBytes: Buffer.byteLength(html), htmlGzip: gzipSync(html, { level: 9 }).length, documentMdBytes: statSync(join(out, page.replace(/index\.html$/, 'document.md'))).size };
 gate('shared browser JS (reader.js, gzip -9)', readerJs <= LIMITS.readerJsGzip, readerJs, LIMITS.readerJsGzip);
 gate('shared CSS (reader.css, gzip -9)', readerCss <= LIMITS.readerCssGzip, readerCss, LIMITS.readerCssGzip);
@@ -166,7 +161,7 @@ const srcs = scripts.map((m) => /\bsrc="([^"]*)"/.exec(m[1])?.[1]);
 const inline = scripts.filter((m, i) => srcs[i] === undefined || m[2].trim() !== '');
 const handlers = html.match(/<[^>]+\s on[a-z]+\s*=/gi) ?? [];
 const jsUrls = html.match(/(?:href|src)\s*=\s*"\s*javascript:/gi) ?? [];
-const docJsFiles = outFiles.filter((f) => /\.(m?js|cjs)$/.test(f) && !/^_visser\/assets\/[0-9a-f]{64}\/(reader|mermaid)\.js$/.test(f));
+const docJsFiles = outFiles.filter((f) => /\.(m?js|cjs)$/.test(f) && !/^_visser\/assets\/[0-9a-f]{64}\/reader\.js$/.test(f));
 const badSrcs = srcs.filter((s) => s !== undefined && !/^(\.\.\/)+_visser\/assets\/[0-9a-f]{64}\/reader\.js$/.test(s));
 gate('per-document JS: none', inline.length === 0 && handlers.length === 0 && jsUrls.length === 0 && docJsFiles.length === 0 && badSrcs.length === 0,
   `${inline.length} inline, ${handlers.length} handlers, ${jsUrls.length} javascript: URLs, ${docJsFiles.length} other JS files, ${badSrcs.length} other script sources`, '0');
@@ -175,8 +170,8 @@ gate('per-document JS: none', inline.length === 0 && handlers.length === 0 && js
 const manifest = JSON.parse(readFileSync(join(release, 'release.json'), 'utf8'));
 const browserFiles = manifest.files.map((f) => f.path).filter((p) => p.startsWith('browser/')).sort();
 const packFiles = outFiles.filter((f) => f.startsWith('_visser/')).map((f) => f.replace(/^_visser\/assets\/[0-9a-f]{64}\//, '')).sort();
-gate('release browser assets: reader, Mermaid, conditional math', JSON.stringify(browserFiles) === JSON.stringify(['browser/math.js', 'browser/mermaid.js', 'browser/reader.css', 'browser/reader.js']), browserFiles.join(', '), 'browser/{reader.js,reader.css,mermaid.js,math.js}');
-gate('built pack: browser assets only', packFiles.every((f) => ['reader.js', 'reader.css', 'mermaid.js', 'math.js'].includes(f)), packFiles.join(', '), 'reader.js, reader.css, mermaid.js, math.js');
+gate('release browser assets: reader and conditional math', JSON.stringify(browserFiles) === JSON.stringify(['browser/math.js', 'browser/reader.css', 'browser/reader.js']), browserFiles.join(', '), 'browser/{reader.js,reader.css,math.js}');
+gate('built pack: browser assets only', packFiles.every((f) => ['reader.js', 'reader.css', 'math.js'].includes(f)), packFiles.join(', '), 'reader.js, reader.css, math.js');
 
 // Core skill size.
 const skillWords = words(readFileSync(join(release, 'skills', 'visser-visual-explain', 'SKILL.md'), 'utf8'));
@@ -253,7 +248,6 @@ rmSync(work, { recursive: true, force: true });
 
 console.log('gate                                                         measured / limit');
 for (const g of gates) console.log(`${g.ok ? 'ok  ' : 'FAIL'} ${g.name.padEnd(56)} ${g.measured} / ${g.limit}`);
-console.log(`reported: mermaid.js ${reported.assets.mermaidBytes} bytes (${reported.assets.mermaidGzip} gzip), not gated`);
 console.log(`reported: page ${reported.page.htmlBytes} bytes (${reported.page.htmlGzip} gzip)`);
 console.log(`reported: first build ${reported.firstBuildMs} ms`);
 if (reported.buildMs) console.log(`reported: build median ${reported.buildMs.median} ms over ${RUNS} runs`);

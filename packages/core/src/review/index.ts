@@ -81,7 +81,7 @@ function jargon(ctx: Context): void {
   const acronymUses = new Map<string, number>();
   for (const t of parsed.targets) {
     const record = model.targets.get(t.id);
-    if (!record || ['code', 'source', 'hr'].includes(record.kind) || record.kind.startsWith('mermaid')) continue;
+    if (!record || ['code', 'source', 'hr'].includes(record.kind)) continue;
     const text = textOf(ctx, t.id);
     const words = new Set<string>();
     for (const match of text.matchAll(VAGUE)) words.add(match[0].toLowerCase());
@@ -209,17 +209,6 @@ function density(ctx: Context): void {
       if (claim || ordinal.length > 0) {
         prompt(ctx, 'W_VISUAL_DENSITY', root.id, `${root.id} is an architecture map but reads as an order of events${ordinal.length > 0 ? ` (${ordinal.join(', ')})` : ''}; an architecture map shows responsibilities, and a trace shows order`);
       }
-    }
-  }
-  for (const figure of model.mermaid.values()) {
-    const nodes = figure.elements.filter((e) => e.kind !== 'mermaid-group');
-    if (nodes.length > NODE_LIMIT) {
-      prompt(ctx, 'W_VISUAL_DENSITY', figure.figureId, `${figure.figureId} shows ${nodes.length} nodes (more than ${NODE_LIMIT}, §2.3); split it or give the reader a list`);
-    }
-    if (figure.diagramType !== 'flowchart') continue;
-    const unlabelled = figure.relationships.filter((r) => GENERIC_LABELS.has(r.label.trim().toLowerCase()));
-    if (unlabelled.length >= 3 && unlabelled.length * 2 >= figure.relationships.length) {
-      prompt(ctx, 'W_VISUAL_DENSITY', figure.figureId, `${unlabelled.length} of ${figure.relationships.length} arrows in ${figure.figureId} have no meaningful label; say what each arrow means`);
     }
   }
 }

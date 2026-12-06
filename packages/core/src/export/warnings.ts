@@ -9,7 +9,7 @@ export const STATIC_HOST_WARNINGS: readonly ExportWarning[] = [
   },
   {
     code: 'W_STATIC_HOST_SRI',
-    message: 'a host or proxy that rewrites JavaScript breaks Subresource Integrity; reader.js then does not run, and Mermaid pages show their failure notice',
+    message: 'a host or proxy that rewrites JavaScript breaks Subresource Integrity; reader.js then does not run',
   },
 ];
 

@@ -100,20 +100,10 @@ function standaloneHtml(plan: Planned, result: CompileResult): Uint8Array {
     html = html.replace(mathTag, `<script src="${dataUrl('text/javascript;charset=utf-8', readBrowserAsset(plan.toolkit.release, 'math.js'))}" defer></script>`);
   }
 
-  // The standalone page loads only bytes carried inside itself. Preserve
-  // Mermaid's narrowly required inline-style allowance for its generated SVG.
+  // The standalone page loads only bytes carried inside itself.
   html = html.replace('script-src &#39;self&#39;', 'script-src data:');
   html = html.replace('style-src &#39;self&#39;', 'style-src data:');
   html = html.replace('img-src &#39;self&#39;', 'img-src data:');
-
-  if (result.needsMermaid) {
-    const mermaidPath = join(plan.toolkit.release.dir, 'browser', 'mermaid.js');
-    if (!existsSync(mermaidPath)) throw new CliError('E_TOOLKIT_MISSING', `the toolkit at ${plan.toolkit.release.dir} has no browser/mermaid.js`, EXIT.unavailable);
-    const mermaid = dataUrl('text/javascript;charset=utf-8', readBrowserAsset(plan.toolkit.release, 'mermaid.js'));
-    const meta = /<meta name="vs-mermaid" content="[^"]+">/;
-    if (!meta.test(html)) throw new CliError('E_BUILD', 'the compiled Mermaid page has no integrity metadata', EXIT.unavailable);
-    html = html.replace(meta, (tag) => `${tag}<meta name="vs-mermaid-source" content="${mermaid}">`);
-  }
 
   for (const file of result.files) {
     if (!file.mediaType.startsWith('image/')) continue;
@@ -255,12 +245,6 @@ async function exportWeb(args: ParsedArgs, format: 'html' | 'site'): Promise<num
         const digest = plan.toolkit.release.sha256;
         const pack = packs.get(digest) ?? { release: plan.toolkit.release, files: new Set<string>(['reader.css', 'reader.js']) };
         if (result.needsMath) pack.files.add('math.js');
-        if (result.needsMermaid) {
-          if (!existsSync(join(pack.release.dir, 'browser', 'mermaid.js'))) {
-            throw new CliError('E_TOOLKIT_MISSING', `the toolkit at ${pack.release.dir} has no browser/mermaid.js; ${plan.bundle.indexPath} needs a toolkit with Mermaid support`, EXIT.unavailable);
-          }
-          pack.files.add('mermaid.js');
-        }
         packs.set(digest, pack);
       }
       for (const [digest, pack] of packs) copyAssets(pack.release, join(staging, '_visser', 'assets', digest), [...pack.files].sort());
@@ -301,10 +285,8 @@ async function exportWeb(args: ParsedArgs, format: 'html' | 'site'): Promise<num
       sourceRevision: result.sourceRevision,
       buildId: result.buildId,
       toolkitSha256: plan.toolkit.release.sha256,
-      mermaid: result.needsMermaid,
     })),
     sources,
-    mermaidPages: results.filter(({ result }) => result.needsMermaid).map(({ plan }) => plan.doc.path),
     assetPacks: [...packs].map(([digest, pack]) => ({ toolkitSha256: digest, path: `_visser/assets/${digest}`, files: [...pack.files].sort() })),
     warnings,
   };

@@ -137,11 +137,23 @@ function plan() {
   return out.join('\n');
 }
 
-function mermaid() {
-  const lines = ['flowchart LR'];
-  for (let i = 0; i < 15; i++) lines.push(`  S${i}[Stage ${i + 1}] --> S${i + 1}[Stage ${i + 2}]`);
-  lines.push('  S3 --> S9', '  S7 --> S12');
-  return ['{% mermaid id="fig_mermaid" title="Request path through the edge" question="Which stages can a cached request skip?" %}', '```mermaid', ...lines, '```', '{% /mermaid %}', ''].join('\n');
+function domain() {
+  const out = [
+    '{% definition id="def_dom_0" term="Lease" %}', 'A lease grants one worker exclusive ownership for a bounded time.', '{% /definition %}', '',
+    '{% definition id="def_dom_1" term="Fencing token" %}', 'A fencing token is a monotonic number that rejects stale writes.', '{% /definition %}', '',
+    '{% definition id="def_dom_2" term="Job record" %}', 'A job record stores the current owner and highest accepted token.', '{% /definition %}', '',
+    '{% definition id="def_dom_3" term="Worker slot" %}', 'A worker slot runs one leased job at a time.', '{% /definition %}', '',
+    '{% domain id="fig_domain" title="Core ownership records" question="Which records prevent a stale worker from writing?" %}', '',
+    '{% concept id="dc_0" label="Lease" definition="def_dom_0" category="thing" attributes=["owner", "expiry"] /%}',
+    '{% concept id="dc_1" label="Fencing token" definition="def_dom_1" category="value" attributes=["monotonic number"] /%}',
+    '{% concept id="dc_2" label="Job record" definition="def_dom_2" category="thing" attributes=["job ID", "last token"] /%}',
+    '{% concept id="dc_3" label="Worker slot" definition="def_dom_3" category="actor" attributes=["worker ID"] /%}',
+    '{% relation id="dr_0" from="dc_3" to="dc_0" kind="has" label="holds" cardinality="0..1" /%}',
+    '{% relation id="dr_1" from="dc_0" to="dc_1" kind="produces" label="mints" cardinality="1" /%}',
+    '{% relation id="dr_2" from="dc_1" to="dc_2" kind="identifies" label="guards writes to" cardinality="1" /%}',
+    '{% /domain %}', '',
+  ];
+  return out.join('\n');
 }
 
 /** Write index.md (without sources) and the excerpt files. Returns the excerpt paths. */
@@ -162,7 +174,7 @@ export function generateFixture(dir, docId) {
     '# How the job platform keeps one owner per job',
     '',
   ];
-  const visuals = [architecture, trace, state, transform, cause, compare, plan, mermaid];
+  const visuals = [architecture, trace, state, transform, cause, compare, plan, domain];
   let p = 0;
   for (const visual of visuals) {
     for (let i = 0; i < PARAGRAPHS_PER_VISUAL; i++) parts.push(paragraph(r, `p_${p++}`, 3));

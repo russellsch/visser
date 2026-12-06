@@ -118,17 +118,17 @@ function visser(step, ...args) {
 const bundle = join(repo, 'docs', 'offline');
 const doc = join(bundle, 'index.md');
 visser('init', 'init', bundle, '--kind', 'teaching', '--title', 'Offline check');
-// A Mermaid figure makes the page need mermaid.js too.
 appendFileSync(doc, [
   '',
   'The producer waits at the queue.',
   '',
-  '{% mermaid id="flow" title="Where the producer waits" question="Where does the producer wait?" %}',
-  '```mermaid',
-  'flowchart LR',
-  '  Producer --> Queue --> Worker',
-  '```',
-  '{% /mermaid %}',
+  '{% graph id="flow" mode="architecture" title="Where the producer waits" question="Where does the producer wait?" %}',
+  '{% node id="n_producer" label="Producer" role="process" /%}',
+  '{% node id="n_queue" label="Queue" role="storage" /%}',
+  '{% node id="n_worker" label="Worker" role="process" /%}',
+  '{% edge id="e_put" from="n_producer" to="n_queue" kind="data" label="enqueues item" /%}',
+  '{% edge id="e_take" from="n_worker" to="n_queue" kind="call" label="takes item" /%}',
+  '{% /graph %}',
   '',
 ].join('\n'));
 visser('ids assign', 'ids', 'assign', doc);
@@ -188,17 +188,9 @@ try {
     if (!rel) fail(`read ${name}`, 'the page does not reference it');
     urls[name] = new URL(rel, pageUrl).href;
   }
-  // The runtime loads mermaid.js from the directory of reader.js, with the SRI
-  // digest from <meta name="vs-mermaid"> (§9.12). Check the same bytes.
-  const integrity = /<meta name="vs-mermaid" content="(sha384-[^"]+)"/.exec(html)?.[1];
-  if (!integrity) fail('read mermaid.js', 'the page has no vs-mermaid integrity meta element');
-  urls['mermaid.js'] = new URL('mermaid.js', urls['reader.js']).href;
   for (const [name, url] of Object.entries(urls)) {
     const asset = await fetch(url);
     if (asset.status !== 200 || asset.body.length === 0) fail(`read ${name}`, `status ${asset.status}, ${asset.body.length} bytes`);
-    if (name === 'mermaid.js' && `sha384-${createHash('sha384').update(asset.body).digest('base64')}` !== integrity) {
-      fail('read mermaid.js', 'the served bytes do not match the page integrity digest');
-    }
     pass(`read ${name}`, `${asset.body.length} bytes`);
   }
 } finally {

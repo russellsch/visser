@@ -27,27 +27,6 @@ export const HEADING_WORDS = 3;
 const NODE_TAGS = new Set(['node', 'state', 'factor', 'task', 'actor', 'stage', 'event', 'group', 'concept']);
 const EDGE_TAGS = new Set(['edge', 'transition', 'causal-link', 'dependency', 'conversion', 'relation']);
 
-/** The native component for each Mermaid diagram type (§6.2 item 3). */
-export function nativeFor(declaredType: string): string | undefined {
-  switch (declaredType) {
-    case 'flowchart':
-    case 'graph':
-      return '`architecture` (who calls whom) or `transform` (how one value changes)';
-    case 'sequenceDiagram':
-      return '`trace` (one run, with waits and partial order)';
-    case 'stateDiagram':
-    case 'stateDiagram-v2':
-      return '`state` (which transitions the system allows)';
-    case 'erDiagram':
-    case 'classDiagram':
-      return '`domain` (which things exist, what each means, and how they relate)';
-    case 'gantt':
-      return '`plan`, with the source of each `due` date in `evidence`';
-    default:
-      return undefined;
-  }
-}
-
 function kindOf(ctx: Context): string {
   const kind = ctx.bundle.parsed.frontmatter['kind'];
   return typeof kind === 'string' ? kind : '';
@@ -156,21 +135,10 @@ function headings(ctx: Context): void {
   }
 }
 
-function mermaid(ctx: Context): void {
-  for (const figure of ctx.bundle.model.mermaid.values()) {
-    const native = nativeFor(figure.declaredType);
-    const type = figure.declaredType || 'an unknown type';
-    prompt(ctx, 'W_MERMAID', figure.figureId, native
-      ? `${figure.figureId} is a Mermaid ${type}; 1 Mermaid figure, and the budget is 0; use ${native}; a native component gives each part an ID, a body, and evidence`
-      : `${figure.figureId} is a Mermaid ${type}; 1 Mermaid figure, and the budget is 0; no native component draws it; keep it only if the reader accepts a figure without inspectable parts, or use a table`);
-  }
-}
-
 export function shapeRules(ctx: Context): void {
   reader(ctx);
   budgets(ctx);
   labels(ctx);
   duplicates(ctx);
   headings(ctx);
-  mermaid(ctx);
 }

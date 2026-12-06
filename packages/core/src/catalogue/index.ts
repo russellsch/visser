@@ -21,7 +21,7 @@ export type CataloguePattern = {
   escapeHatch?: true;
 };
 
-/** Every catalogue pattern, in reading order. `prose` has no component. The escape hatch (`mermaid`) is last. */
+/** Every catalogue pattern, in reading order. `prose` has no component. */
 export const PATTERNS: readonly CataloguePattern[] = [
   { name: 'prose', tag: null, children: [] },
   { name: 'architecture', tag: 'graph', mode: 'architecture', children: ['group', 'node', 'edge'] },
@@ -41,7 +41,6 @@ export const PATTERNS: readonly CataloguePattern[] = [
   { name: 'note', tag: 'note', children: [] },
   { name: 'self-check', tag: 'self-check', children: [] },
   { name: 'decision', tag: null, children: [] },
-  { name: 'mermaid', tag: 'mermaid', children: [], escapeHatch: true },
 ];
 
 export type CatalogueEntry = { name: string; title: string; question: string; path: string };

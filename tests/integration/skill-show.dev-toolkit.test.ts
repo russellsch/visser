@@ -88,9 +88,9 @@ describe('skill show and catalogue honour --dev-toolkit (F1)', () => {
     const listed = JSON.parse(list.out) as { toolkit: { dir: string }; entries: Array<{ path: string }> };
     expect(listed.toolkit.dir).toBe(devRelease);
     for (const e of listed.entries) expect(e.path.startsWith(devRelease)).toBe(true);
-    const show = await capture(() => runCatalogue(parseArgs(['show', 'mermaid', '--dev-toolkit', 'dist/release', '--json']), { env: fx.env, cwd: repo, ownRelease: undefined }));
+    const show = await capture(() => runCatalogue(parseArgs(['show', 'trace', '--dev-toolkit', 'dist/release', '--json']), { env: fx.env, cwd: repo, ownRelease: undefined }));
     const shown = JSON.parse(show.out) as { toolkit: { dir: string }; guide: string };
     expect(shown.toolkit.dir).toBe(devRelease);
-    expect(shown.guide).toBe(readFileSync(join(devRelease, 'skills', 'visser-visual-explain', 'references', 'catalogue', 'mermaid.md'), 'utf8'));
+    expect(shown.guide).toBe(readFileSync(join(devRelease, 'skills', 'visser-visual-explain', 'references', 'catalogue', 'trace.md'), 'utf8'));
   });
 });

@@ -47,7 +47,6 @@ export function sentinelToolkit(dest: string, sentinel: string): string {
   return toolkitCopy(dest, (dir) => {
     writeFileSync(join(dir, 'bin', 'visser.cjs'), code);
     writeFileSync(join(dir, 'workers', 'layout.cjs'), code);
-    writeFileSync(join(dir, 'workers', 'mermaid-parse.cjs'), code);
   });
 }
 

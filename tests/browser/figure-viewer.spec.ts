@@ -123,24 +123,6 @@ test('viewer references keep exact edge identity and dismiss one Escape layer @R
   await expect(page.locator('#vs-btn-refmode')).toHaveAttribute('aria-pressed','false');
 });
 
-test('parsed Mermaid viewer retains its keyboard list and returns its original drawing @R06 @R12', async ({ page }) => {
-  test.skip(!isNarrow(page), 'touch viewer');
-  await openSnapshot(page, '', 'mermaid-flowchart');
-  const figure = page.locator('[id="x-cdn_path"]');
-  await expect(figure).toHaveAttribute('data-vs-viewer-ready', 'true');
-  const original = await figure.locator('.vs-viewport svg').getAttribute('viewBox');
-  await figure.getByRole('button',{name:'Explore full diagram'}).click();
-  const dialog = page.locator('.vs-figure-viewer');
-  await dialog.locator('.vs-viewer-parts > summary').click();
-  const part = dialog.locator('.vs-viewer-parts [data-vs-target="edgecache"]').first();
-  await part.focus();
-  await page.keyboard.press('Enter');
-  await expect(dialog.locator('.vs-inspector--sheet [id="x-edgecache"]')).toBeVisible();
-  await dialog.getByRole('button',{name:'Back to article'}).click();
-  expect(await figure.locator('.vs-viewport svg').getAttribute('viewBox')).toBe(original);
-  await expect(page.locator('[id="x-edgecache"]')).toHaveCount(1);
-});
-
 test('desktop diagram detail opens to the right without covering the figure @R04 @R06', async ({ page }) => {
   test.skip(isNarrow(page), 'desktop sidebar');
   await openSnapshot(page, '', 'order-intake');

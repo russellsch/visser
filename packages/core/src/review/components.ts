@@ -53,7 +53,7 @@ function walkthroughRules(ctx: Context): void {
 }
 
 function detailValueRules(ctx: Context): void {
-  const figures = ctx.bundle.parsed.targets.filter((target) => target.tagName && ['graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'mermaid', 'extension'].includes(target.tagName));
+  const figures = ctx.bundle.parsed.targets.filter((target) => target.tagName && ['graph', 'trace', 'transform', 'compare', 'annotated', 'domain', 'measure', 'tree', 'extension'].includes(target.tagName));
   for (const figure of figures) {
     const profiles = [...ctx.bundle.model.targets.values()]
       .filter((target) => target.ownerComponentId === figure.id && target.id !== figure.id && !['source', 'definition', 'detail', 'steps', 'step'].includes(target.kind))

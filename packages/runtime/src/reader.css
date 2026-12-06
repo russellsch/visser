@@ -775,18 +775,6 @@ body.vs-refmode [data-vs-target] { cursor: crosshair; }
   .vs-legend-toggle[aria-pressed="true"] { border: 1px solid var(--vs-rule); background: none; font-weight: inherit; padding: 0.125rem 0.625rem 0.125rem 0.375rem; }
 }
 
-/* ------------------------------------------------------------ Mermaid (§9.12) */
-
-.vs-mermaid-source { overflow-x: auto; }
-/* After the drawing renders, the source moves behind a toggle; without
-   JavaScript, or when rendering fails, the source stays visible. */
-.vs-mermaid-rendered .vs-mermaid-source { display: none; }
-.vs-mermaid-rendered.vs-mermaid-show-source .vs-mermaid-source { display: block; }
-.vs-mermaid-notice { border-left: 4px solid var(--vs-accent, #b00020); padding: 0.25rem 0.75rem; }
-.vs-mermaid-note { font-size: 0.875rem; }
-.vs-mermaid .vs-viewport:empty { display: none; }
-[data-vs-mermaid-drawn][data-vs-interactive]:not([data-vs-mermaid-derived]) { cursor: pointer; }
-
 /* ------------------------------------------------------------ narrow screens */
 
 @media (max-width: 899px) {
@@ -849,10 +837,6 @@ body.vs-refmode [data-vs-target] { cursor: crosshair; }
   #vs-doc { max-width: none; padding: 0; }
   details::details-content { content-visibility: visible; display: block; }
   .vs-viewport { overflow: visible; }
-  /* Print the drawing if it rendered, and the source otherwise (§9.12). */
-  .vs-mermaid-rendered .vs-mermaid-source, .vs-source-toggle { display: none !important; }
-  .vs-mermaid[data-vs-mermaid-math] .vs-mermaid-source { display: block !important; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
-  .vs-mermaid[data-vs-mermaid-math] .vs-viewport { display: none !important; }
   .vs-figure.vs-view-list .vs-viewport, .vs-figure.vs-view-map .vs-lists { display: block !important; }
   .vs-figure.vs-view-list .vs-legend { display: flex !important; }
   .vs-near, .vs-dim { opacity: 1 !important; }
@@ -862,26 +846,6 @@ body.vs-refmode [data-vs-target] { cursor: crosshair; }
   .vs-trace .vs-trace-events, .vs-trace .vs-actor-list { display: block !important; }
   a { color: inherit; }
 }
-
-/* Mermaid autonumber badges carry the message order, so they keep the 14 px
-   minimum (§18.8). Mermaid scopes its own styles by ID, hence !important. */
-.vs-mermaid svg text.sequenceNumber { font-size: 14px !important; }
-
-/* Sequence lifelines are drawn under message text; a halo in the page
-   background colour keeps crossed labels readable (review-d). Mermaid scopes
-   its own styles by ID, hence !important. */
-.vs-mermaid svg .messageText, .vs-mermaid svg .loopText, .vs-mermaid svg .labelText {
-  paint-order: stroke fill !important;
-  stroke: var(--vs-bg) !important;
-  stroke-width: 6px !important;
-  stroke-linejoin: round !important;
-}
-
-/* Class-diagram cardinality labels ("1", "0..*") render at 11 px; they carry
-   meaning, so they keep the 14 px minimum. Their foreignObject was sized for the
-   smaller text, so it may overflow. */
-.vs-mermaid svg .edgeTerminals .edgeLabel { font-size: 14px !important; }
-.vs-mermaid svg .edgeTerminals foreignObject { overflow: visible; }
 
 /* --- dogfood-3 rendering-layout fixes (F2, F5, F6): rules for our own SVG
    figures only (svg.ts/compile.ts), appended at the end of the file so a

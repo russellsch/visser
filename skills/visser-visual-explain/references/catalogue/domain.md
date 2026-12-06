@@ -2,7 +2,7 @@
 
 **Question:** Which things does this document talk about, what does each mean, and how do they relate?
 
-**Confused with:** `architecture` (who calls whom, not what a word means), a `definition` alone (one term, no relations), and a Mermaid `erDiagram` or `classDiagram` (no parts to open).
+**Confused with:** `architecture` (who calls whom, not what a word means) and a `definition` alone (one term, no relations).
 
 ## Use it when
 

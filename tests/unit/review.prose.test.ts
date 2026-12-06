@@ -218,28 +218,6 @@ describe('@R16 shape prompts (IMPROVEMENTS.md §12.4, §6.2)', () => {
     expect(prompts[0]!.message).toContain('has 1 word; the minimum is 3');
     expect(only(review(para('h_commands', '## Commands'), { kind: 'reference' }), 'W_HEADING')).toEqual([]);
   });
-
-  it('W_MERMAID: one prompt per Mermaid figure, naming the native component by the first line of the fence', () => {
-    const mermaid = (id: string, fence: string) => `{% mermaid id="${id}" title="A figure" question="What does it show?" %}\n\`\`\`mermaid\n${fence}\n\`\`\`\n{% /mermaid %}\n`;
-    const cases: Array<[string, string]> = [
-      ['flowchart LR\n  a_node[A] -->|calls| b_node[B]', '`architecture`'],
-      ['sequenceDiagram\n  participant Alice\n  participant Bob\n  Alice->>Bob: hello', '`trace`'],
-      ['stateDiagram-v2\n  [*] --> Idle\n  Idle --> Busy', '`state`'],
-      // An ER or a class diagram is a `domain` (IMPROVEMENTS.md §5.6, §6.2).
-      ['erDiagram\n  INVOICE ||--|{ LINE : contains', '`domain`'],
-      ['classDiagram\n  class Queue', '`domain`'],
-      // A Gantt chart is a `plan`; each task names the source of its `due` date in `evidence` (IMPROVEMENTS.md §4.4).
-      ['gantt\n  title Plan\n  section One\n  Task A :a1, 2026-01-01, 3d', '`plan`, with the source of each `due` date in `evidence`'],
-      ['pie\n  "Yes" : 3\n  "No" : 1', 'no native component'],
-    ];
-    for (const [fence, names] of cases) {
-      const prompts = only(review(mermaid('fig', fence)), 'W_MERMAID');
-      expect(prompts.map((d) => d.targetId), fence).toEqual(['fig']);
-      expect(prompts[0]!.message, fence).toContain(names);
-      expect(prompts[0]!.message).toContain('1 Mermaid figure, and the budget is 0');
-    }
-    expect(only(review(figure('fa')), 'W_MERMAID')).toEqual([]);
-  });
 });
 
 describe('@R16 term prompts (IMPROVEMENTS.md §13.6, §11.3)', () => {
@@ -358,17 +336,12 @@ describe('@R16 the examples and the authored explanations with the new prompts',
     'deadline-retry': { W_VAGUE_QUANTITY: 1 },
     'domain-orders': {},
     'image-pipeline': { W_SENTENCE_LENGTH: 1 },
-    'mermaid-class': { W_MERMAID: 1 },
-    'mermaid-er': { W_MERMAID: 1, W_PASSIVE: 2, W_SENTENCE_LENGTH: 1 },
-    'mermaid-flowchart': { W_MERMAID: 1, W_PASSIVE: 1, W_SENTENCE_LENGTH: 1 },
-    'mermaid-sequence': { W_MERMAID: 1, W_PASSIVE: 1, W_SENTENCE_LENGTH: 1, W_VAGUE_QUANTITY: 1 },
-    'mermaid-state': { W_MERMAID: 1, W_PASSIVE: 4 },
     'order-intake': { W_LABEL_LENGTH: 1, W_PASSIVE: 2 },
     'queue-designs': {},
     'schema-migration': { W_LABEL_LENGTH: 1, W_PASSIVE: 2 },
   };
   const PROSE_AND_SHAPE = new Set(['W_SENTENCE_LENGTH', 'W_PASSIVE', 'W_CONTRACTION', 'W_VAGUE_QUANTITY', 'W_SYNONYM', 'W_READER', 'W_LENGTH',
-    'W_FIGURE_COUNT', 'W_LATE_FIGURE', 'W_LABEL_LENGTH', 'W_DUPLICATE', 'W_HEADING', 'W_MERMAID']);
+    'W_FIGURE_COUNT', 'W_LATE_FIGURE', 'W_LABEL_LENGTH', 'W_DUPLICATE', 'W_HEADING']);
 
   it('each example gets exactly its pinned prose and shape prompts', () => {
     const found: Record<string, Record<string, number>> = {};
@@ -384,12 +357,5 @@ describe('@R16 the examples and the authored explanations with the new prompts',
       found[name] = counts;
     }
     expect(found).toEqual(PINNED);
-  });
-
-  it('each Mermaid example gets exactly one W_MERMAID prompt', () => {
-    for (const name of readdirSync(join(root, 'examples')).filter((n) => n.startsWith('mermaid-'))) {
-      const prompts = reviewDocument(loadBundle(join(root, 'examples', name, 'index.md')));
-      expect(only(prompts, 'W_MERMAID'), name).toHaveLength(1);
-    }
   });
 });

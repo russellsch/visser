@@ -23,7 +23,7 @@ export type ServerHandle = {
   close: () => Promise<void>;
 };
 
-const CSP = contentSecurityPolicy({ mermaid: false, delivery: 'header' });
+const CSP = contentSecurityPolicy({ delivery: 'header' });
 
 const CACHE: Record<Route['cache'], string> = {
   immutable: 'public, max-age=31536000, immutable',

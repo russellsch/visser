@@ -107,7 +107,7 @@ describe('visser upgrade', () => {
     const sentinel = join(fx.root, 'sentinel');
     const code = `require('node:fs').writeFileSync(${JSON.stringify(sentinel)}, 'ran');\n`;
     const S = toolkit(join(fx.root, 'tk-s'), '9.0.0', (dir) => {
-      for (const f of ['bin/visser.cjs', 'workers/layout.cjs', 'workers/mermaid-parse.cjs']) writeFileSync(join(dir, f), code);
+      for (const f of ['bin/visser.cjs', 'workers/layout.cjs']) writeFileSync(join(dir, f), code);
     });
     cpSync(join(fx.root, 'tk-s'), join(repo, '.visser', 'toolchains', S), { recursive: true });
     const before = readFileSync(lockPath);

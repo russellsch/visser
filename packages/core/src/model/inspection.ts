@@ -30,7 +30,6 @@ type InspectionIndex = {
   targetNodes: ReadonlySet<MNode>;
   incident: ReadonlyMap<TargetId, readonly string[]>;
   appearances: ReadonlySet<TargetId>;
-  mermaid: ReadonlyMap<TargetId, readonly string[]>;
   profiles: Map<TargetId, InspectionProfile>;
 };
 
@@ -63,26 +62,10 @@ function inspectionIndex(model: TargetModel): InspectionIndex {
   const appearances = new Set<TargetId>();
   for (const ids of entityGroups.values()) if (ids.length > 1) for (const id of ids) appearances.add(id);
 
-  const mermaid = new Map<TargetId, Set<string>>();
-  for (const figure of model.mermaid.values()) {
-    for (const element of figure.elements) {
-      if (element.initial) add(mermaid, element.id, 'mermaid:initial');
-      if (element.terminal) add(mermaid, element.id, 'mermaid:terminal');
-      if (element.members?.length) add(mermaid, element.id, 'mermaid:members');
-    }
-    for (const relationship of figure.relationships) {
-      const key = `mermaid:${relationship.id}`;
-      add(mermaid, relationship.id, key);
-      add(mermaid, relationship.from, key);
-      add(mermaid, relationship.to, key);
-    }
-  }
-
   const index: InspectionIndex = {
     targetNodes: new Set(model.nodes.values()),
     incident: new Map([...incident].map(([id, values]) => [id, [...values].sort()])),
     appearances,
-    mermaid: new Map([...mermaid].map(([id, values]) => [id, [...values].sort()])),
     profiles: new Map(),
   };
   INDEXES.set(model, index);
@@ -161,8 +144,6 @@ export function inspectionProfile(model: TargetModel, targetId: TargetId): Inspe
     for (const key of index.incident.get(targetId) ?? []) context.add(key);
     if (index.appearances.has(targetId)) context.add('appearance:related');
   }
-
-  for (const key of index.mermaid.get(targetId) ?? []) context.add(key);
 
   const evidenceIds: TargetId[] = [];
   const addEvidence = (id: TargetId) => { if (!evidenceIds.includes(id)) evidenceIds.push(id); };

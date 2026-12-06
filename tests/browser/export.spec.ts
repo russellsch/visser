@@ -18,12 +18,12 @@ const release = join(root, 'dist/release');
 const siteIndex = `${EXPORT_ORIGIN}${EXPORT_PREFIX}`;
 
 test.describe('@R10 exported site under a project prefix', () => {
-  test('standalone HTML opens from file:// with its runtime and Mermaid diagram', async ({ page }, info) => {
+  test('standalone HTML opens from file:// with its runtime and diagram', async ({ page }, info) => {
     test.skip(info.project.name.includes('nojs'), 'the standalone runtime check needs JavaScript');
     const repo = mkdtempSync(join(tmpdir(), 'visser-standalone-'));
     mkdirSync(join(repo, '.git'));
-    const doc = join(repo, 'docs/mermaid-flowchart');
-    cpSync(join(root, 'examples/mermaid-flowchart'), doc, { recursive: true });
+    const doc = join(repo, 'docs/order-intake');
+    cpSync(join(root, 'examples/order-intake'), doc, { recursive: true });
     const out = join(repo, 'diagram.html');
     const exported = spawnSync(process.execPath, [cli, 'export', join(doc, 'index.md'), '--out', out, '--dev-toolkit', release], { cwd: repo, encoding: 'utf8' });
     expect(exported.status, exported.stderr).toBe(0);
@@ -36,9 +36,8 @@ test.describe('@R10 exported site under a project prefix', () => {
     });
     await page.goto(pathToFileURL(out).href);
     await expect(page.locator('.vs-toolbar')).toBeVisible();
-    await showMap(page, 'cdn_path');
-    await expect(page.locator('[id="m-cdn_path"] svg').first()).toBeAttached({ timeout: 20_000 });
-    await expect(byId(page, 'x-cdn_path').locator('.vs-mermaid-notice')).toBeHidden();
+    await showMap(page, 'components');
+    await expect(byId(page, 'x-components').locator('.vs-viewport svg').first()).toBeAttached();
     expect(requests.every((url) => url.startsWith('file:') || url.startsWith('data:')), requests.join('\n')).toBe(true);
     expect(cspErrors).toEqual([]);
   });
@@ -65,37 +64,21 @@ test.describe('@R10 exported site under a project prefix', () => {
     expect(response.headers()['content-security-policy']).toBeUndefined();
   });
 
-  test('@R10 a Mermaid page loads mermaid.js from the shared pack with SRI and draws the figure', async ({ page, offOrigin: _ }) => {
-    const scripts: string[] = [];
-    page.on('response', (response) => {
-      if (response.url().endsWith('.js')) scripts.push(`${response.status()} ${new URL(response.url()).pathname}`);
-    });
-    await page.goto(exportedUrl('mermaid-flowchart'));
-    await showMap(page, 'cdn_path');
-    await expect(page.locator('[id="m-cdn_path"] svg').first()).toBeAttached({ timeout: 20_000 });
-    await expect(byId(page, 'x-cdn_path').locator('.vs-mermaid-notice')).toBeHidden();
-    const pack = new RegExp(`^200 ${EXPORT_PREFIX}_visser/assets/[0-9a-f]{64}/(reader|mermaid)\\.js$`);
-    expect(scripts.length).toBeGreaterThanOrEqual(2);
-    for (const s of scripts) expect(s).toMatch(pack);
-    expect(scripts.some((s) => s.endsWith('/mermaid.js'))).toBe(true);
-  });
-
   test('@R10 a reference copied on an exported page resolves exact against the source', async ({ page, offOrigin: _ }) => {
     test.skip(isNarrow(page), 'the reference mode on a drawn node is a pointer affordance at desktop width');
     await installClipboardSpy(page);
-    await page.goto(exportedUrl('mermaid-flowchart'));
-    await expect(page.locator('[id="m-cdn_path"] svg').first()).toBeAttached({ timeout: 20_000 });
+    await page.goto(exportedUrl('order-intake'));
     await page.locator('#vs-btn-refmode').click();
-    await page.locator('[id="m-cdn_path"] [data-vs-target="edgecache"]').first().click();
+    await page.locator('[id="v-components.n_api"]').click();
     const panel = page.locator('#vs-refpanel');
     await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: 'Copy reference', exact: true }).click();
     const [yaml] = await copiedTexts(page);
-    expect(parsePacket(yaml!)).toMatchObject({ targetId: 'edgecache', kind: 'mermaid-node' });
+    expect(parsePacket(yaml!)).toMatchObject({ targetId: 'n_api', kind: 'node' });
 
     const repo = mkdtempSync(join(tmpdir(), 'visser-export-ref-'));
     mkdirSync(join(repo, '.git'));
-    cpSync(join(root, 'examples/mermaid-flowchart'), join(repo, 'docs/explanations/mermaid-flowchart'), { recursive: true });
+    cpSync(join(root, 'examples/order-intake'), join(repo, 'docs/explanations/order-intake'), { recursive: true });
     writeFileSync(join(repo, 'request.yaml'), yaml!);
     const resolved = spawnSync(process.execPath, [cli, 'refs', 'resolve', '--packet', join(repo, 'request.yaml'), '--json'], { cwd: repo, encoding: 'utf8' });
     expect(resolved.status, resolved.stderr).toBe(0);
@@ -114,9 +97,6 @@ test.describe('@R10 exported site without JavaScript', () => {
   test('@nojs @R10 the collection index and an exported page read without JavaScript', async ({ page }) => {
     await page.goto(siteIndex);
     await expect(page.locator('main a')).toHaveCount(EXAMPLES.length);
-    await page.goto(exportedUrl('mermaid-flowchart'));
-    await expect(byId(page, 'x-cdn_path').locator('pre.vs-mermaid-source')).toBeVisible();
-    await expect(page.locator('[id="m-cdn_path"] svg')).toHaveCount(0);
     await page.goto(exportedUrl('bounded-queue'));
     await expect(page.locator('#vs-doc h1').first()).toBeVisible();
   });

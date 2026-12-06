@@ -165,21 +165,6 @@
 //   data-vs-placeholder=ID> left where a moved detail came from, and the copy
 //   fallback <textarea id="vs-copy-fallback">.
 
-// Mermaid figures (§9.12):
-//   <figure class="vs-figure vs-mermaid" id="x-FIG" data-vs-mermaid=TYPE ...>
-//     interpretation, then <div class="vs-viewport" data-vs-viewport id="m-FIG"
-//     data-vs-mermaid-render> (the runtime renders here), then
-//     <pre class="vs-mermaid-source"><code> source </code></pre> (no-JS/text
-//     fallback), then for parsed types the lists with instances that carry
-//     data-vs-mermaid-key=RENDER_KEY (see packages/core/src/mermaid/types.ts),
-//     then <p class="vs-mermaid-notice" hidden> for render failures.
-//   After rendering, the runtime marks drawn elements with data-vs-mermaid-drawn
-//   and makes the viewport focusable (tabindex=0, role=region).
-//   The page <head> carries <meta name="vs-mermaid" content=SRI_DIGEST> when
-//   the page needs the Mermaid asset; the runtime loads ASSETS/mermaid.js with
-//   that integrity value only then. A standalone export also carries
-//   <meta name="vs-mermaid-source" content=DATA_URL>.
-
 export const DOM = {
   root: 'vs-doc',
   appendix: 'vs-appendix',
@@ -218,9 +203,6 @@ export const DOM = {
     term: 'data-vs-term',
     focus: 'data-vs-focus',
     placeholder: 'data-vs-placeholder',
-    mermaid: 'data-vs-mermaid',
-    mermaidKey: 'data-vs-mermaid-key',
-    mermaidRender: 'data-vs-mermaid-render',
     views: 'data-vs-views',
     cue: 'data-vs-cue',
     figure: 'data-vs-figure',
@@ -249,9 +231,6 @@ export const DOM = {
     proxyEnds: 'data-vs-proxy-ends',
   },
   canonicalId: (id: string) => `x-${id}`,
-  mermaidRenderId: (figure: string) => `m-${figure}`,
-  mermaidMeta: 'vs-mermaid',
-  mermaidSourceMeta: 'vs-mermaid-source',
   svgInstanceId: (figure: string, id: string) => `v-${figure}.${id}`,
   listInstanceId: (figure: string, id: string) => `l-${figure}.${id}`,
   // Breakpoint between the desktop <aside> inspector and the narrow <dialog>.

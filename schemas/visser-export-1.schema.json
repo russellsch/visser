@@ -4,7 +4,7 @@
   "title": "visser export --format html|site --json: the export report (§13.5)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "format", "audience", "out", "includeSource", "documents", "sources", "mermaidPages", "assetPacks", "warnings"],
+  "required": ["schema", "format", "audience", "out", "includeSource", "documents", "sources", "assetPacks", "warnings"],
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "docId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
@@ -32,7 +32,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["docId", "title", "visibility", "path", "sourceRevision", "buildId", "toolkitSha256", "mermaid"],
+        "required": ["docId", "title", "visibility", "path", "sourceRevision", "buildId", "toolkitSha256"],
         "properties": {
           "docId": { "$ref": "#/$defs/docId" },
           "title": { "type": "string" },
@@ -40,8 +40,7 @@
           "path": { "$ref": "#/$defs/sitePath" },
           "sourceRevision": { "$ref": "#/$defs/sha256" },
           "buildId": { "$ref": "#/$defs/sha256" },
-          "toolkitSha256": { "$ref": "#/$defs/sha256" },
-          "mermaid": { "type": "boolean" }
+          "toolkitSha256": { "$ref": "#/$defs/sha256" }
         }
       }
     },
@@ -63,7 +62,6 @@
         }
       }
     },
-    "mermaidPages": { "type": "array", "items": { "$ref": "#/$defs/sitePath" } },
     "assetPacks": {
       "type": "array",
       "items": {
@@ -73,7 +71,7 @@
         "properties": {
           "toolkitSha256": { "$ref": "#/$defs/sha256" },
           "path": { "$ref": "#/$defs/sitePath" },
-          "files": { "type": "array", "minItems": 1, "items": { "enum": ["reader.js", "reader.css", "mermaid.js", "math.js"] } }
+          "files": { "type": "array", "minItems": 1, "items": { "enum": ["reader.js", "reader.css", "math.js"] } }
         }
       }
     },

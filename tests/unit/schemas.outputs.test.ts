@@ -72,9 +72,8 @@ const samples: Record<Exclude<SchemaName, 'frontmatter' | 'packet' | 'lock' | 'w
   export: {
     schema: 'visser-export/1', format: 'site', audience: 'public', out: '/tmp/site', includeSource: false, allowPrivateContent: true,
     collection: { title: 'Notes', path: 'index.html' },
-    documents: [{ docId: DOC, title: 'Q', visibility: 'public', path: `d/${DOC}/${SHA}/${SHA}/index.html`, sourceRevision: SHA, buildId: SHA, toolkitSha256: SHA, mermaid: false }],
+    documents: [{ docId: DOC, title: 'Q', visibility: 'public', path: `d/${DOC}/${SHA}/${SHA}/index.html`, sourceRevision: SHA, buildId: SHA, toolkitSha256: SHA }],
     sources: [{ docId: DOC, id: 'src_a', kind: 'git', repository: 'https://example.com/a.git', publicRepository: true }],
-    mermaidPages: [],
     assetPacks: [{ toolkitSha256: SHA, path: `_visser/assets/${SHA}`, files: ['reader.css', 'reader.js'] }],
     warnings: [{ code: 'W_STATIC_HOST_SRI', message: 'a host that rewrites JavaScript breaks SRI' }],
   },
@@ -130,7 +129,6 @@ describe('schemas for --json outputs and metadata files (§5.4)', () => {
       format: 'html',
       out: '/tmp/notes.html',
       documents: [{ ...document, path: 'notes.html' }],
-      mermaidPages: [],
       assetPacks: [],
     } as Record<string, unknown>;
     delete html['collection'];

@@ -92,9 +92,6 @@ export function retireTarget(packet: ReferencePacket, request: RetireRequest, ex
       fail('E_REF_STALE', `--expected-revision ${expectedRevision} is not the current revision ${bundle.sourceRevision}`);
     }
     const record = bundle.model.targets.get(packet.targetId)!;
-    if (record.kind.startsWith('mermaid-')) {
-      fail('E_REF_INVALID', `${packet.targetId} is inside Mermaid figure ${record.parentId ?? ''}; use \`refs replace --retire\` on the figure`);
-    }
     const removed = [packet.targetId, ...descendantsOf(bundle.model.targets, packet.targetId)];
     const removedSet = new Set(removed);
 

@@ -43,11 +43,11 @@ describe('offline check (R08)', () => {
     }
   }, 60_000);
 
-  it.skipIf(!hasUnshare)('@R08 builds, exports, serves, and reads a Mermaid page under unshare -rn', () => {
+  it.skipIf(!hasUnshare)('@R08 builds, exports, serves, and reads a page under unshare -rn', () => {
     const r = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 170_000 });
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);
     expect(r.stdout).toMatch(/isolation: tcp 1\.1\.1\.1:443 -> (ENETUNREACH|EHOSTUNREACH|ECONNREFUSED|timeout)/);
-    for (const step of ['init', 'check', 'build', 'export markdown', 'read page', 'read reader.js', 'read reader.css', 'read mermaid.js']) {
+    for (const step of ['init', 'check', 'build', 'export markdown', 'read page', 'read reader.js', 'read reader.css']) {
       expect(r.stdout).toContain(`ok   ${step}`);
     }
     expect(r.stdout).toContain('offline: passed');

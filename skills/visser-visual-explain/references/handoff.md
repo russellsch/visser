@@ -81,7 +81,7 @@ rename, validates the whole document, and replaces the file atomically.
 | `E_WRITE_CONFLICT` | 5 | Another writer changed the file or holds the lock. | Resolve again; never delete the lock yourself. |
 | `E_REF_STALE` | 5 | The revision moved. | Resolve and refresh again. |
 | `E_ID_RETENTION` | 2 | The replacement drops or duplicates a nested ID. | Keep it, or add `--retire ID --reason TEXT`. |
-| `E_REF_INVALID` | 2 | The target is inside a Mermaid figure, or the packet is bad. | Replace the whole `mermaid` figure. |
+| `E_REF_INVALID` | 2 | The target cannot be replaced (for example, a captured source), or the packet is bad. | Recapture evidence or fix the packet. |
 | `E_SYNTAX`, `E_SEMANTIC` | 2 | The new document does not validate. | Fix the replacement; nothing was written. |
 
 ## 4. Retire or merge

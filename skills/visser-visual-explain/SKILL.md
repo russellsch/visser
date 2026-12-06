@@ -120,7 +120,7 @@ for a small edit, limited to changed content and affected relationships.
    allowed states. A short procedure usually needs only a
    numbered list.
    Never infer chronology from layout. Read guides for components you consider:
-   `visser catalogue show NAME`. `mermaid` is an escape hatch; see its guide.
+   `visser catalogue show NAME`.
 5. **Create the bundle.** Run `visser init PATH --kind KIND --title TITLE`,
    with `--must-understand TEXT` for each item. Never write `docId` or the
    lock by hand. Never copy a docId from another document; use

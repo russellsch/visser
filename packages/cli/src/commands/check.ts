@@ -13,7 +13,6 @@
 import { dirname, resolve } from 'node:path';
 import type { Diagnostic } from '../../../core/src/types.ts';
 import { loadBundle } from '../../../core/src/model/bundle.ts';
-import { mermaidMathTotal } from '../../../core/src/mermaid/index.ts';
 import { HashError } from '../../../core/src/model/hash.ts';
 import { documentRepository, parseRepoMapEntry, userRepositoryMap, verifyOrigins, type OriginResult } from '../../../core/src/provenance/index.ts';
 import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, stringFlag } from '../cli-util.ts';
@@ -69,7 +68,7 @@ export async function runCheck(args: ParsedArgs): Promise<number> {
   let origins: OriginResult[] | undefined;
   const all: Diagnostic[] = [...diagnostics];
   if (!all.some(d => d.severity === 'error')) {
-    all.push(...(await validateMath(parsedMathRequests(bundle.parsed), { initialTotal: mermaidMathTotal(bundle.model.mermaid.values()) })).diagnostics);
+    all.push(...(await validateMath(parsedMathRequests(bundle.parsed))).diagnostics);
   }
   if (verify && !diagnostics.some((d) => d.severity === 'error')) {
     const result = verifyOrigins(bundle, repositoryMap(args, dirname(resolve(args.positional[0]!))));

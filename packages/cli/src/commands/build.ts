@@ -77,9 +77,6 @@ export type CompileRequest = {
  * and `export`.
  */
 export async function compileWithToolkit(bundle: LoadedBundle, toolkit: ToolkitSelection, request: CompileRequest): Promise<CompileResult> {
-  const releaseDir = toolkit.release.dir;
-  const mermaidPath = join(releaseDir, 'browser', 'mermaid.js');
-  const mermaidBytes = existsSync(mermaidPath) ? readBrowserAsset(toolkit.release, 'mermaid.js') : undefined;
   const mathBytes = (bundle.parsed.math?.length ?? 0) > 0 ? readBrowserAsset(toolkit.release, 'math.js') : undefined;
   if (mathBytes && browserMathFingerprint(mathBytes.toString('utf8')) !== mathPolicyFingerprint()) {
     throw new CliError('E_INTEGRITY', 'math engine policy differs from the selected browser pack; rebuild/select the matching toolkit', EXIT.security);
@@ -87,14 +84,9 @@ export async function compileWithToolkit(bundle: LoadedBundle, toolkit: ToolkitS
   const browserAssets: Record<string, Buffer> = {
     'reader.js': readBrowserAsset(toolkit.release, 'reader.js'),
     'reader.css': readBrowserAsset(toolkit.release, 'reader.css'),
-    ...(mermaidBytes ? { 'mermaid.js': mermaidBytes } : {}),
     ...(mathBytes ? { 'math.js': mathBytes } : {}),
   };
   const assetSha = (name: string) => createHash('sha256').update(browserAssets[name]!).digest('hex');
-  // SRI value for the lazily loaded Mermaid asset (§9.12).
-  const integrity = mermaidBytes
-    ? { 'mermaid.js': `sha384-${createHash('sha384').update(mermaidBytes).digest('base64')}` }
-    : undefined;
   // Workers come only from the running CLI's own release (§12.4 "Whose code
   // runs"); in source mode there is none, and layout runs in process.
   const workerPath = toolkit.workerRelease ? join(toolkit.workerRelease, 'workers', 'layout.cjs') : undefined;
@@ -125,11 +117,9 @@ export async function compileWithToolkit(bundle: LoadedBundle, toolkit: ToolkitS
         assets: {
           'reader.js': assetSha('reader.js'),
           'reader.css': assetSha('reader.css'),
-          ...('mermaid.js' in browserAssets ? { 'mermaid.js': assetSha('mermaid.js') } : {}),
           ...('math.js' in browserAssets ? { 'math.js': assetSha('math.js') } : {}),
         },
         readerContracts: flowchartReaderContracts(browserAssets['reader.js']!.toString('utf8'), browserAssets['reader.css']!.toString('utf8')),
-        ...(integrity ? { integrity } : {}),
       },
       {
         audience: request.audience,
@@ -173,8 +163,6 @@ export async function buildDocument(args: ParsedArgs): Promise<BuildOutcome> {
   const toolkit = resolveForDocument(bundle.root, stringFlag(args, 'toolkit-dir'), stringFlag(args, 'dev-toolkit'));
   for (const warning of toolkit.warnings) process.stderr.write(`warning ${warning}\n`);
 
-  const releaseDir = toolkit.release.dir;
-  const mermaidPath = join(releaseDir, 'browser', 'mermaid.js');
   const result = await compileWithToolkit(bundle, toolkit, {
     audience: 'private',
     includeSource: false,
@@ -191,13 +179,9 @@ export async function buildDocument(args: ParsedArgs): Promise<BuildOutcome> {
   const snapshotDir = `d/${result.docId}/${result.sourceRevision}/${result.buildId}`;
   const finalDir = join(outDir, snapshotDir);
 
-  // Shared asset pack (§13.1): each needed file is copied on its own, so a later
-  // Mermaid build adds mermaid.js to an asset directory that already exists.
+  // Shared asset pack (§13.1): each needed file is copied on its own.
   const assetDir = join(outDir, '_visser', 'assets', toolkit.release.sha256);
-  const needed = ['reader.js', 'reader.css', ...(result.needsMermaid ? ['mermaid.js'] : []), ...(result.needsMath ? ['math.js'] : [])];
-  if (result.needsMermaid && !existsSync(mermaidPath)) {
-    throw new CliError('E_TOOLKIT_MISSING', `the toolkit at ${releaseDir} has no browser/mermaid.js; this document needs a toolkit with Mermaid support`, EXIT.unavailable);
-  }
+  const needed = ['reader.js', 'reader.css', ...(result.needsMath ? ['math.js'] : [])];
   copyAssets(toolkit.release, assetDir, needed);
 
   // Immutable snapshot: publish atomically; an existing snapshot is never
