@@ -22,9 +22,10 @@ import {
   collectionIndexHtml, exportSources, privateOriginWarning, publicByNameWarning, publicExportProblems, publicRepositories, readCollection,
   STATIC_HOST_WARNINGS, type ExportedDocument, type ExportSource, type ExportWarning,
 } from '../../../core/src/export/index.ts';
-import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, stringFlag } from '../cli-util.ts';
+import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, resolveDocPath, stringFlag } from '../cli-util.ts';
 import { resolveForDocument, type ToolkitSelection } from '../toolkit.ts';
 import { compileWithToolkit, copyAssets, readBrowserAsset, repoRootFor } from './build.ts';
+import { assignMissingIds } from './ids-assign.ts';
 import { loadDocument } from './load.ts';
 
 const USAGE = [
@@ -142,8 +143,9 @@ function checkSourceBundle(bundle: LoadedBundle): void {
 
 type Planned = { bundle: LoadedBundle; toolkit: ToolkitSelection; doc: ExportedDocument; sources: ExportSource[] };
 
-function loadForExport(indexPath: string, args: ParsedArgs, allowlist: ReadonlySet<string>): Planned {
+function loadForExport(indexPath: string, args: ParsedArgs, allowlist: ReadonlySet<string>, requireLock: boolean): Planned {
   if (!existsSync(indexPath)) throw new CliError('E_SOURCE_UNAVAILABLE', `cannot read ${indexPath}`, EXIT.unavailable);
+  if (args.flags.get('assign-ids') === true) assignMissingIds(indexPath);
   const bundle = loadBundle(indexPath);
   printDiagnostics(bundle.diagnostics.filter((d) => d.severity === 'warning'), false);
   const code = exitCodeFor(bundle.diagnostics);
@@ -151,7 +153,7 @@ function loadForExport(indexPath: string, args: ParsedArgs, allowlist: ReadonlyS
     printDiagnostics(bundle.diagnostics.filter((d) => d.severity === 'error'), false);
     throw new CliError('E_BUILD', `export stopped: ${indexPath} has errors`, code);
   }
-  const toolkit = resolveForDocument(bundle.root, stringFlag(args, 'toolkit-dir'), stringFlag(args, 'dev-toolkit'));
+  const toolkit = resolveForDocument(bundle.root, stringFlag(args, 'toolkit-dir'), stringFlag(args, 'dev-toolkit'), { requireLock });
   for (const warning of toolkit.warnings) process.stderr.write(`warning ${warning}\n`);
   const fm = bundle.parsed.frontmatter;
   const doc: ExportedDocument = {
@@ -192,10 +194,10 @@ async function exportWeb(args: ParsedArgs, format: 'html' | 'site'): Promise<num
     collection = { title: read.title };
     indexPaths = read.documents;
   } else {
-    indexPaths = [resolve(args.positional[0]!)];
+    indexPaths = [resolveDocPath(args.positional[0]!)];
   }
   const allowlist = publicRepositories();
-  const planned = indexPaths.map((p) => loadForExport(p, args, allowlist));
+  const planned = indexPaths.map((p) => loadForExport(p, args, allowlist, audience === 'public'));
   const docIds = new Set<string>();
   for (const p of planned) {
     if (docIds.has(p.doc.docId)) throw new CliError('E_DOC_DUPLICATE', `two exported documents share docId ${p.doc.docId}`, EXIT.invalid);

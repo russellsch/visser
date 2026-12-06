@@ -4,7 +4,7 @@ import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HashError } from '../../../core/src/model/hash.ts';
 import { captureFile, captureGit, type CaptureResult } from '../../../core/src/provenance/index.ts';
-import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, stringFlag, printJson } from '../cli-util.ts';
+import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, stringFlag, printJson, resolveDocPath } from '../cli-util.ts';
 
 const USAGE = [
   'usage: visser capture git --repo DIR --file PATH --lines START:END --doc DOC --id ID --title TITLE',
@@ -65,9 +65,10 @@ export async function runCapture(args: ParsedArgs): Promise<number> {
   const json = args.flags.has('json');
   // A missing or non-file document is invalid input, never an internal error (§15.6).
   const docArg = stringFlag(args, 'doc');
-  if (docArg !== undefined) {
+  const resolvedDoc = docArg !== undefined ? resolveDocPath(docArg) : undefined;
+  if (resolvedDoc !== undefined) {
     let isFile = false;
-    try { isFile = lstatSync(resolve(docArg)).isFile() || lstatSync(resolve(docArg)).isSymbolicLink(); } catch { isFile = false; }
+    try { isFile = lstatSync(resolvedDoc).isFile() || lstatSync(resolvedDoc).isSymbolicLink(); } catch { isFile = false; }
     if (!isFile) throw new CliError('E_SOURCE_UNAVAILABLE', `cannot read the document ${docArg}`, EXIT.unavailable);
   }
   try {
@@ -78,7 +79,7 @@ export async function runCapture(args: ParsedArgs): Promise<number> {
         repo: resolve(required(args, 'repo')),
         file: required(args, 'file'),
         lines: required(args, 'lines'),
-        doc: resolve(required(args, 'doc')),
+        doc: resolvedDoc ?? resolve(required(args, 'doc')),
         id: required(args, 'id'),
         title: required(args, 'title'),
         ...(stringFlag(args, 'rev') !== undefined ? { rev: stringFlag(args, 'rev')! } : {}),
@@ -98,7 +99,7 @@ export async function runCapture(args: ParsedArgs): Promise<number> {
       result = captureFile({
         from: resolve(required(args, 'from')),
         kind: kind as 'file' | 'web' | 'supplied' | 'example',
-        doc: resolve(required(args, 'doc')),
+        doc: resolvedDoc ?? resolve(required(args, 'doc')),
         id: required(args, 'id'),
         title: required(args, 'title'),
         ...(stringFlag(args, 'lines') !== undefined ? { lines: stringFlag(args, 'lines')! } : {}),

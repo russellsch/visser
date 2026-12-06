@@ -4,7 +4,7 @@ import { FLOWCHART_READER_MARKER } from '../packages/core/src/compiler/flowchart
 // every shipped file except itself.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalJSON } from '../packages/core/src/model/hash.ts';
@@ -44,6 +44,7 @@ function packageDirOf(file) {
 await bundle({
   entryPoints: [join(root, 'packages/cli/src/bin.ts')],
   outfile: join(out, 'bin/visser.cjs'),
+  banner: { js: '#!/usr/bin/env node' },
   bundle: true,
   platform: 'node',
   format: 'cjs',
@@ -52,6 +53,7 @@ await bundle({
   logLevel: 'warning',
   define: { __VISSER_MATH_FINGERPRINT__: JSON.stringify(mathFingerprint) },
 });
+chmodSync(join(out, 'bin/visser.cjs'), 0o755);
 
 // Browser runtime: one shared script and stylesheet per toolkit (§2.3, §13.1).
 await bundle({
@@ -107,6 +109,7 @@ if (!existsSync(shim)) throw new Error('packages/cli/src/shim.ts is missing; the
 await bundle({
   entryPoints: [shim],
   outfile: join(out, 'bin/shim.cjs'),
+  banner: { js: '#!/usr/bin/env node' },
   bundle: true,
   platform: 'node',
   format: 'cjs',
@@ -114,6 +117,7 @@ await bundle({
   legalComments: 'none',
   logLevel: 'warning',
 });
+chmodSync(join(out, 'bin/shim.cjs'), 0o755);
 
 cpSync(join(root, 'schemas'), join(out, 'schemas'), { recursive: true });
 // skills/visser-visual-explain/SKILL.md and skills/visser-visual-explain/references/** (the format guide, §12.1).

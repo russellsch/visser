@@ -56,7 +56,13 @@ function runGit(dir: string, args: readonly string[]): GitResult {
     encoding: 'buffer',
     maxBuffer: MAX_CAPTURE_BYTES + 1024 * 1024,
   });
-  if (r.error) fail('E_SOURCE_UNAVAILABLE', `cannot run git: ${r.error.message}`);
+  if (r.error) {
+    const code = (r.error as NodeJS.ErrnoException).code;
+    if (code === 'EPERM' || code === 'EACCES') {
+      fail('E_SOURCE_UNAVAILABLE', `cannot run git (${code} — likely blocked by a sandbox); use \`visser capture file --from PATH --lines START:END --kind file --doc DOC --id ID --title TITLE\` instead`);
+    }
+    fail('E_SOURCE_UNAVAILABLE', `cannot run git: ${r.error.message}`);
+  }
   return { status: r.status, stdout: r.stdout, stderr: r.stderr.toString('utf8').trim() };
 }
 

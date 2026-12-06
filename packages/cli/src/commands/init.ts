@@ -17,7 +17,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   const target = args.positional[0];
   const kind = stringFlag(args, 'kind');
   const title = stringFlag(args, 'title');
-  if (!target || !kind || !title) {
+  if (!target || args.positional.length > 1 || !kind || !title) {
     throw new CliError('E_USAGE', 'usage: visser init PATH --kind KIND --title TITLE [--must-understand TEXT]... [--toolkit-dir DIR] [--no-lock]', EXIT.invalid);
   }
   const noLockFlag = args.flags.get('no-lock');
@@ -74,7 +74,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.md'), index, { flag: 'wx' });
   if (noLock) {
-    process.stdout.write(`created ${target}/index.md (docId ${docId})\nno lock written; run every command with --dev-toolkit DIR\n${reminder}`);
+    process.stdout.write(`created ${target}/index.md (docId ${docId})\nno lock written; private commands use your default toolkit (or pass --dev-toolkit DIR)\n${reminder}`);
     return EXIT.ok;
   }
   writeFileSync(join(dir, 'visser.lock.json'), JSON.stringify(lock, null, 2) + '\n', { flag: 'wx' });

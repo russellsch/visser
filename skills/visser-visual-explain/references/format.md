@@ -257,8 +257,8 @@ A producer waits while the queue is full.
 
 ## 5. Tag layout
 
-A block tag opens on its own line and closes on its own line. The whole opening,
-with all its attributes, fits on one line. Do not let a formatter wrap it.
+A block tag opens on its own line (or lines) and closes on its own line. Its
+opening and closing lines must not share a line with prose.
 
 ```markdown visser-valid
 {% detail id="d_wait" label="Waiting rule" summary="Producers wait for space." %}
@@ -266,7 +266,7 @@ A producer waits while the queue is full.
 {% /detail %}
 ```
 
-```markdown visser-invalid E_SYNTAX
+```markdown visser-valid
 {% detail id="d_wait"
    label="Waiting rule" %}
 A producer waits while the queue is full.

@@ -153,10 +153,14 @@ export function selectToolkit(argv: string[], env: NodeJS.ProcessEnv = process.e
   }
   if (bundleRoot) {
     const lock = readLock(bundleRoot);
-    if (!lock) {
+    if (lock) {
+      return resolveDigest({ digest: lock.sha256, repoRoot: findRepositoryRoot(bundleRoot), toolkitDir, env, origin: lock.origin, version: lock.version }).release;
+    }
+    const requireLock = (command === 'check' && args.flags.get('release') === true)
+      || (command === 'export' && stringFlag(args, 'audience') === 'public');
+    if (requireLock) {
       throw new CliError('E_TOOLKIT_MISSING', `no visser.lock.json in ${bundleRoot}; restore visser.lock.json from version control, or pass --dev-toolkit DIR (\`visser init\` is only for a new document)`, EXIT.unavailable);
     }
-    return resolveDigest({ digest: lock.sha256, repoRoot: findRepositoryRoot(bundleRoot), toolkitDir, env, origin: lock.origin, version: lock.version }).release;
   }
 
   // No document lock applies: an explicit --toolkit-dir wins over any default.

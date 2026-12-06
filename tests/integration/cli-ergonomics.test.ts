@@ -1,0 +1,159 @@
+// CLI ergonomics, scratch mode, multi-line tags, structured help, and cross-repo skill discovery.
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseSource } from '../../packages/core/src/syntax/index.ts';
+
+const release = join(new URL('../..', import.meta.url).pathname, 'dist/release');
+const cli = join(release, 'bin/visser.cjs');
+const work = mkdtempSync(join(tmpdir(), 'visser-ergonomics-'));
+afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+function setupHome(name: string) {
+  const root = mkdtempSync(join(work, `${name}-`));
+  const home = join(root, 'home');
+  const visserHome = join(home, '.visser');
+  mkdirSync(home, { recursive: true });
+  const env = { ...process.env, HOME: home, VISSER_HOME: visserHome };
+  const run = (entry: string, ...args: string[]) => spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8', env, cwd: root });
+  expect(run(cli, 'install', '--from-dir', release, '--scope', 'user', '--default').status).toBe(0);
+  const shim = join(visserHome, 'bin', 'visser.cjs');
+  return { root, home, visserHome, env, shim, run };
+}
+
+describe('CLI ergonomics & actionable diagnostics', () => {
+  it('accepts a directory path everywhere DOC is expected, supports boolean flags before DOC, and supports --assign-ids', () => {
+    const { root, shim, run } = setupHome('scratch');
+    const dir = join(root, 'explain-auth');
+    // Boolean flag --no-lock before other flags works cleanly.
+    const init = run(shim, 'init', dir, '--no-lock', '--kind', 'teaching', '--title', 'Auth flow');
+    expect(init.status, init.stderr).toBe(0);
+
+    const sample = join(root, 'auth.ts');
+    writeFileSync(sample, 'export function verify(token: string) {\n  return token.length > 0;\n}\n');
+    // capture file accepts --doc DIR (directory instead of index.md).
+    const cap = run(shim, 'capture', 'file', '--from', sample, '--lines', '1:3', '--kind', 'file', '--doc', dir, '--id', 'src_auth', '--title', 'Verify');
+    expect(cap.status, cap.stderr).toBe(0);
+
+    // Append an unmarked paragraph and a multi-line opening block tag.
+    const index = join(dir, 'index.md');
+    writeFileSync(index, readFileSync(index, 'utf8') + [
+      '',
+      'The gateway checks the token before forwarding.',
+      '',
+      '{% graph',
+      '  id="g_auth"',
+      '  mode="architecture"',
+      '  title="Gateway checks tokens"',
+      '  question="Which component verifies the token?"',
+      '%}',
+      '{% node',
+      '  id="n_gw"',
+      '  label="Gateway"',
+      '  role="interface"',
+      '  evidence=["src_auth"]',
+      '/%}',
+      '{% /graph %}',
+      '',
+    ].join('\n'));
+
+    // check --review DIR (boolean flag before positional DIR) + --assign-ids works in one shot.
+    const chk = run(shim, 'check', '--review', '--assign-ids', dir);
+    expect(chk.status, chk.stderr).toBe(0);
+
+    // export DIR --out FILE works directly on the unlocked scratch folder via default toolkit.
+    const htmlOut = join(root, 'auth.html');
+    const exp = run(shim, 'export', dir, '--out', htmlOut);
+    expect(exp.status, exp.stderr).toBe(0);
+    expect(existsSync(htmlOut)).toBe(true);
+    expect(readFileSync(htmlOut, 'utf8')).toContain('Gateway checks tokens');
+
+    // Empty directory without index.md gives an actionable init hint.
+    const empty = join(root, 'empty-dir');
+    mkdirSync(empty);
+    const missing = run(shim, 'check', empty);
+    expect(missing.status).toBe(3);
+    expect(missing.stderr).toContain('is a directory with no index.md');
+    expect(missing.stderr).toContain('visser init');
+  });
+
+  it('ids assign prints syntax diagnostics with exit 2 instead of an internal error', () => {
+    const { root, shim, run } = setupHome('ids-err');
+    const dir = join(root, 'bad');
+    expect(run(shim, 'init', dir, '--no-lock', '--kind', 'teaching', '--title', 'Bad').status).toBe(0);
+    const index = join(dir, 'index.md');
+    writeFileSync(index, readFileSync(index, 'utf8') + '\n<!-- vs:id p_bad -->\n{% note id="n_1" kind="limit" %}\nHi.\n{% /note %}\n');
+    const r = run(shim, 'ids', 'assign', dir);
+    expect(r.status).toBe(2);
+    expect(r.stderr).not.toContain('internal error');
+    expect(r.stderr).toContain('E_SYNTAX');
+    expect(r.stderr).toContain('ids assign refused');
+  });
+
+  it('prints grouped --help with Quick workflow and per-command examples', () => {
+    const top = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
+    expect(top.status).toBe(0);
+    expect(top.stdout).toContain('Author & deliver:');
+    expect(top.stdout).toContain('Quick workflow');
+    const capHelp = spawnSync(process.execPath, [cli, 'capture', '--help'], { encoding: 'utf8' });
+    expect(capHelp.status).toBe(0);
+    expect(capHelp.stdout).toContain('Examples:');
+    expect(capHelp.stdout).toContain('sandbox');
+  });
+
+  it('supports direct shebang execution, skill link, and doctor dangling-symlink detection', () => {
+    const { home, env, shim, run } = setupHome('skills');
+    // Direct execution via #!/usr/bin/env node shebang.
+    const direct = spawnSync(cli, ['--version'], { encoding: 'utf8', env });
+    expect(direct.status, direct.stderr).toBe(0);
+    expect(direct.stdout).toContain('visser ');
+
+    // Create a dangling legacy visual-explain symlink like the broken host state.
+    const claudeSkills = join(home, '.claude', 'skills');
+    mkdirSync(claudeSkills, { recursive: true });
+    const dangling = join(claudeSkills, 'visual-explain');
+    symlinkSync('/nonexistent/visser/skills/visual-explain/wrapper', dangling);
+
+    // doctor reports the dangling symlink with a repair command.
+    const docRun = run(shim, 'doctor', '--json');
+    const report = JSON.parse(docRun.stdout) as { conflicts: string[] };
+    expect(report.conflicts.some((c) => c.includes('dangling skill symlink') && c.includes('visser skill link'))).toBe(true);
+
+    // skill link --dry-run previews without writing.
+    const dry = run(shim, 'skill', 'link', '--host', 'all', '--dry-run');
+    expect(dry.status, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('would link (claude-code)');
+    expect(dry.stdout).toContain('would link (codex)');
+    expect(existsSync(join(claudeSkills, 'visser-visual-explain'))).toBe(false);
+
+    // skill link creates valid symlinks for both hosts and warns about the dangling legacy link.
+    const linked = run(shim, 'skill', 'link', '--host', 'all');
+    expect(linked.status, linked.stderr).toBe(0);
+    expect(linked.stderr).toContain('dangling legacy symlink');
+    for (const dest of [join(home, '.claude', 'skills', 'visser-visual-explain'), join(home, '.codex', 'skills', 'visser-visual-explain')]) {
+      expect(lstatSync(dest).isSymbolicLink()).toBe(true);
+      expect(existsSync(join(dest, 'SKILL.md'))).toBe(true);
+      expect(readlinkSync(dest)).toContain('visser-visual-explain');
+    }
+  });
+
+  it('parses multi-line opening tags with exact spans and still rejects trailing prose on opening lines', () => {
+    const good = [
+      '---', 'format: visser/1', 'docId: 7e1c2e3f-4b5c-4d6e-8f70-8192a3b4c5d6',
+      'title: Multi', 'kind: reference', 'capturedAt: 2026-12-05T00:00:00Z', 'visibility: private', '---', '',
+      '<!-- vs:id h_1 -->', '# Multi', '',
+      '{% note', '  id="n_1"', '  kind="limit"', '%}', 'One limit.', '{% /note %}', '',
+    ].join('\n');
+    const ok = parseSource(new TextEncoder().encode(good), 'index.md');
+    expect(ok.diagnostics).toEqual([]);
+    const note = ok.targets.find((t) => t.id === 'n_1');
+    expect(note).toBeDefined();
+    expect(new TextDecoder().decode(ok.rawBytes.subarray(note!.startByte, note!.endByte)).trim()).toMatch(/^\{% note[\s\S]*\{% \/note %\}$/);
+
+    const bad = good.replace('%}', '%} stray text');
+    const err = parseSource(new TextEncoder().encode(bad), 'index.md');
+    expect(err.diagnostics.some((d) => d.code === 'E_SYNTAX')).toBe(true);
+  });
+});

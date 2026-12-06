@@ -107,8 +107,8 @@ describe('Adapter rules on top of Markdoc @R11', () => {
     expect(codes('<!-- vs:id p\nPara.\n')).toContain('E_SYNTAX');
   });
 
-  it('Adapter: rejects a multi-line tag opening', () => {
-    expect(codes('{% detail id="d"\n   label="L" %}\nBody.\n{% /detail %}\n')).toContain('E_SYNTAX');
+  it('Adapter: accepts a multi-line tag opening on its own lines', () => {
+    expect(codes('{% detail id="d"\n   label="L" %}\nBody.\n{% /detail %}\n')).toEqual([]);
   });
 
   it('Adapter: rejects prose HTML and accepts it in fences and inline code', () => {

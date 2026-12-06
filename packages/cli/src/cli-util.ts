@@ -1,3 +1,5 @@
+import { lstatSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { Diagnostic } from '../../core/src/types.ts';
 import { type SchemaName, validateAgainst } from '../../core/src/model/schemas.ts';
 
@@ -29,8 +31,14 @@ export type ParsedArgs = {
 };
 
 // Parse `--name value`, `--name=value`, and boolean `--name` flags.
-// `booleans` lists flags that never take a value.
-const BOOLEAN_FLAGS = new Set(['json', 'check', 'help', 'release', 'default', 'review']);
+// `BOOLEAN_FLAGS` lists flags that never take a value, so they work in any position.
+const BOOLEAN_FLAGS = new Set([
+  'json', 'check', 'help', 'release', 'default', 'review', 'no-lock',
+  'dry-run', 'recapture', 'working-tree', 'allow-downgrade', 'allow-private-content',
+  'include-source', 'allow-layout-fallback', 'allow-extension-fallback',
+  'allow-alternates', 'allow-external-gitdir', 'cache-private', 'watch',
+  'verify-origins', 'revoke', 'assign-ids', 'acknowledge-stale', 'acknowledge-body-change',
+]);
 
 export function parseArgs(args: string[]): ParsedArgs {
   const positional: string[] = [];
@@ -61,6 +69,30 @@ export function parseArgs(args: string[]): ParsedArgs {
     }
   }
   return { positional, flags, all };
+}
+
+/**
+ * Resolve a document argument that may be either `path/to/index.md` or a bundle
+ * directory containing `index.md`. Symbolic links are never traversed silently.
+ */
+export function resolveDocPath(input: string): string {
+  const abs = resolve(input);
+  let stat;
+  try {
+    stat = lstatSync(abs);
+  } catch {
+    return abs;
+  }
+  if (!stat.isDirectory()) return abs;
+  const candidate = join(abs, 'index.md');
+  try {
+    if (lstatSync(candidate).isFile()) return candidate;
+  } catch { /* fall through to actionable error */ }
+  throw new CliError(
+    'E_SOURCE_UNAVAILABLE',
+    `${input} is a directory with no index.md; pass a path to index.md, or run \`visser init ${input} --kind teaching --title "..."\``,
+    EXIT.unavailable,
+  );
 }
 
 /** A single-valued flag. A repeat is refused: the last-wins rule would let a stray guard flag override the intended one. */

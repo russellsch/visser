@@ -11,7 +11,7 @@ const release = join(new URL('../..', import.meta.url).pathname, 'dist/release')
 const cli = join(release, 'bin/visser.cjs');
 
 describe('a bundle without a lock', () => {
-  it('build and the shim say how to recover, and never advise init', () => {
+  it('private commands fall back to the default toolkit while release/public commands refuse without advising init', () => {
     const root = mkdtempSync(join(tmpdir(), 'visser-nolock-'));
     const env = { ...process.env, VISSER_HOME: join(root, 'home') };
     const repo = join(root, 'repo');
@@ -23,14 +23,20 @@ describe('a bundle without a lock', () => {
     const doc = join(bundle, 'index.md');
     expect(run(cli, 'install', '--from-dir', release, '--scope', 'user', '--default').status).toBe(0);
     const shim = join(root, 'home', 'bin', 'visser.cjs');
-    for (const [entry, command] of [[cli, 'build'], [shim, 'check'], [shim, 'build']] as const) {
-      const r = run(entry, command, doc);
-      expect(r.status, `${command}: ${r.stderr}`).toBe(3);
+    // Private local runs fall back to the installed default toolkit with a warning.
+    const privBuild = run(shim, 'build', bundle);
+    expect(privBuild.status, privBuild.stderr).toBe(0);
+    expect(privBuild.stderr).toContain('W_NO_LOCK');
+    expect(run(shim, 'check', bundle).status).toBe(0);
+    // Release check and public export still require visser.lock.json.
+    for (const [entry, ...cmd] of [[shim, 'check', doc, '--release'], [shim, 'export', doc, '--audience', 'public', '--out', join(root, 'pub.html')]] as const) {
+      const r = run(entry, ...cmd);
+      expect(r.status, `${cmd.join(' ')}: ${r.stderr}`).toBe(3);
       expect(r.stderr).toContain('E_TOOLKIT_MISSING');
       expect(r.stderr).toContain('restore visser.lock.json from version control, or pass --dev-toolkit DIR');
       expect(r.stderr).not.toMatch(/run `visser init`/);
     }
-    // The advice works: --dev-toolkit builds the document.
+    // --dev-toolkit still works explicitly.
     expect(run(cli, 'build', doc, '--dev-toolkit', release).status).toBe(0);
   });
 });

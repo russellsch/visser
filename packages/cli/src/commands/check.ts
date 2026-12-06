@@ -15,9 +15,10 @@ import type { Diagnostic } from '../../../core/src/types.ts';
 import { loadBundle } from '../../../core/src/model/bundle.ts';
 import { HashError } from '../../../core/src/model/hash.ts';
 import { documentRepository, parseRepoMapEntry, userRepositoryMap, verifyOrigins, type OriginResult } from '../../../core/src/provenance/index.ts';
-import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, stringFlag } from '../cli-util.ts';
+import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, resolveDocPath, stringFlag } from '../cli-util.ts';
 import { reviewDocument } from '../../../core/src/review/index.ts';
 import { loadDocument } from './load.ts';
+import { assignMissingIds } from './ids-assign.ts';
 import { resolveForDocument } from '../toolkit.ts';
 import { parsedMathRequests, validateMath } from '../../../core/src/math/validate.ts';
 
@@ -60,18 +61,22 @@ export async function runCheck(args: ParsedArgs): Promise<number> {
   }
   // loadDocument reports an unreadable document (E_SOURCE_UNAVAILABLE); the
   // bundle adds the semantic validation that build applies (§9, validate.ts).
-  loadDocument(args.positional[0]);
-  const bundle = loadBundle(resolve(args.positional[0]!));
+  const rawDoc = args.positional[0];
+  if (!rawDoc) throw new CliError('E_USAGE', 'a document path is required', EXIT.invalid);
+  const indexPath = resolveDocPath(rawDoc);
+  if (args.flags.get('assign-ids') === true) assignMissingIds(indexPath);
+  loadDocument(indexPath);
+  const bundle = loadBundle(indexPath);
   const targets = bundle.model.targets;
   const diagnostics = bundle.diagnostics;
-  if (release) resolveForDocument(dirname(resolve(args.positional[0]!)), stringFlag(args, 'toolkit-dir'), undefined);
+  if (release) resolveForDocument(dirname(indexPath), stringFlag(args, 'toolkit-dir'), undefined, { requireLock: true });
   let origins: OriginResult[] | undefined;
   const all: Diagnostic[] = [...diagnostics];
   if (!all.some(d => d.severity === 'error')) {
     all.push(...(await validateMath(parsedMathRequests(bundle.parsed))).diagnostics);
   }
   if (verify && !diagnostics.some((d) => d.severity === 'error')) {
-    const result = verifyOrigins(bundle, repositoryMap(args, dirname(resolve(args.positional[0]!))));
+    const result = verifyOrigins(bundle, repositoryMap(args, dirname(indexPath)));
     origins = result.origins;
     all.push(...result.diagnostics);
   }

@@ -5,7 +5,7 @@
 // hashes them, and it reads repository toolchains only when they are trusted.
 // Exit 0 when the report is ok, else 3.
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import type { Diagnostic } from '../../../core/src/types.ts';
@@ -244,6 +244,19 @@ export async function doctorReport(args: ParsedArgs, opts: DoctorOptions = {}): 
       conflicts.push(`${host}: the repository wrapper ${found[0]!.path} and the user wrapper ${found[1]!.path} differ; the host decides which one it loads`);
     }
     wrappers.push(...found);
+  }
+  if (userHome) {
+    for (const [host, folder] of [['claude-code', '.claude'], ['codex', '.codex'], ['codex', '.agents']] as const) {
+      for (const name of ['visser-visual-explain', 'visual-explain']) {
+        const linkPath = join(userHome, folder, 'skills', name);
+        let stat;
+        try { stat = lstatSync(linkPath); } catch { continue; }
+        if (stat.isSymbolicLink() && !existsSync(linkPath)) {
+          const target = readlinkSync(linkPath);
+          conflicts.push(`${host}: dangling skill symlink ${linkPath} -> ${target}; remove with \`rm ${linkPath}\` and run \`visser skill link\``);
+        }
+      }
+    }
   }
 
   const shimPath = join(home, 'bin', 'visser.cjs');

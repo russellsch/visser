@@ -246,7 +246,8 @@ export function buildTargetRecords(parsed: ParsedSource): TargetModel {
   for (const record of targets.values()) {
     for (const dep of record.dependencies) {
       if (!targets.has(dep)) {
-        diagnostics.push({ code: 'E_REF_BROKEN', severity: 'error', message: `${record.id} refers to unknown target ${dep}`, path: parsed.path, startLine: record.span.startLine, targetId: record.id });
+        const hint = /\s/.test(dep) ? ' (reference attributes take a target ID, not prose text)' : '';
+        diagnostics.push({ code: 'E_REF_BROKEN', severity: 'error', message: `${record.id} refers to unknown target ${dep}${hint}`, path: parsed.path, startLine: record.span.startLine, targetId: record.id });
       }
     }
     const entity = byId.get(record.id)?.attributes['entity'];

@@ -441,23 +441,23 @@ function checkTag(node: MNode, src: SourceText, report: Report): ParsedTarget | 
     return undefined;
   }
   if (node.inline) {
-    report('E_SYNTAX', `block tag "${name}" must start and end on its own lines`, line);
+    report('E_SYNTAX', `block tag "${name}" must start and end on its own lines (put {% ${name} ... %} and {% /${name} %} on their own lines, or self-close with /%})`, line);
     return undefined;
   }
   const ls = node.lines;
   const [o0, o1, c0, c1] = [ls[0], ls[1], ls[2], ls[3]];
-  if (o0 === undefined || o1 === undefined) {
+  if (o0 === undefined || o1 === undefined || o1 <= o0) {
     report('E_SPAN_UNPROVEN', `tag "${name}" has no line map`, line);
     return undefined;
   }
-  if (o1 - o0 !== 1) {
-    report('E_SYNTAX', `opening of "${name}" must fit on one line`, o0);
-    return undefined;
-  }
   const open = src.lines[o0] ?? '';
+  const openLast = src.lines[o1 - 1] ?? '';
   const selfClosing = ls.length < 4;
+  const singleLine = o1 - o0 === 1;
   const openRe = new RegExp(`^ {0,3}\\{%\\s*${escapeRe(name)}\\b.*${selfClosing ? '\\/%\\}' : '%\\}'}[ \\t]*$`);
-  if (!openRe.test(open)) {
+  const openStartRe = new RegExp(`^ {0,3}\\{%\\s*${escapeRe(name)}\\b`);
+  const openEndRe = new RegExp(`${selfClosing ? '\\/%\\}' : '%\\}'}[ \\t]*$`);
+  if (singleLine ? !openRe.test(open) : (!openStartRe.test(open) || !openEndRe.test(openLast))) {
     report('E_SYNTAX', `opening of "${name}" must be alone on its line`, o0);
     return undefined;
   }
@@ -477,12 +477,12 @@ function checkTag(node: MNode, src: SourceText, report: Report): ParsedTarget | 
     report('E_SYNTAX', `invalid target ID ${JSON.stringify(id)}`, o0);
     return undefined;
   }
-  const last = selfClosing ? o0 : c0!;
+  const last = selfClosing ? o1 - 1 : c0!;
   return provenTarget(src, report, {
     id, kind: name, origin: 'tag', tagName: name, attributes: { ...node.attributes },
     startLine: o0, endLineExclusive: last + 1,
-    firstLine: (l) => openRe.test(l),
-    lastLine: (l) => (selfClosing ? openRe.test(l) : name === 'equation' ? standaloneEquationClose(l) : l.trim() === `{% /${name} %}`),
+    firstLine: (l) => (singleLine ? openRe.test(l) : openStartRe.test(l)),
+    lastLine: (l) => (selfClosing ? (singleLine ? openRe.test(l) : openEndRe.test(l)) : name === 'equation' ? standaloneEquationClose(l) : l.trim() === `{% /${name} %}`),
   });
 }
 

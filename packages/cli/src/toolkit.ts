@@ -212,7 +212,7 @@ export type ToolkitSelection = {
   workerRelease?: string | undefined;
 };
 
-export type DocumentResolveOptions = { env?: NodeJS.ProcessEnv; ownRelease?: string | undefined };
+export type DocumentResolveOptions = { env?: NodeJS.ProcessEnv; ownRelease?: string | undefined; requireLock?: boolean };
 
 /**
  * Resolve the toolkit for an existing document through its lock (§12.4).
@@ -240,18 +240,47 @@ export function resolveForDocument(bundleRoot: string, toolkitDir: string | unde
     selection = { release, development: locked !== release.sha256, warnings, source: 'dev-toolkit' };
   } else {
     if (!locked) {
-      throw new CliError('E_TOOLKIT_MISSING', `no visser.lock.json in ${bundleRoot}; restore visser.lock.json from version control, or pass --dev-toolkit DIR (\`visser init\` is only for a new document)`, EXIT.unavailable);
+      if (opts.requireLock) {
+        throw new CliError('E_TOOLKIT_MISSING', `no visser.lock.json in ${bundleRoot}; restore visser.lock.json from version control, or pass --dev-toolkit DIR (\`visser init\` is only for a new document)`, EXIT.unavailable);
+      }
+      const fallbackDigest = workspaceDefault(findRepositoryRoot(bundleRoot)) ?? readDefaultPointer(opts.env);
+      if (fallbackDigest) {
+        const found = resolveDigest({
+          digest: fallbackDigest,
+          repoRoot: findRepositoryRoot(bundleRoot),
+          toolkitDir,
+          ownRelease: own,
+          ...(opts.env ? { env: opts.env } : {}),
+        });
+        selection = {
+          release: found.release,
+          development: false,
+          warnings: [`W_NO_LOCK: no visser.lock.json in ${bundleRoot}; using default toolkit ${found.release.sha256.slice(0, 12)}…`],
+          source: found.source,
+        };
+      } else if (own) {
+        const release = verifyRelease(own);
+        selection = {
+          release,
+          development: false,
+          warnings: [`W_NO_LOCK: no visser.lock.json in ${bundleRoot}; using toolkit ${release.sha256.slice(0, 12)}…`],
+          source: 'running',
+        };
+      } else {
+        throw new CliError('E_TOOLKIT_MISSING', `no visser.lock.json in ${bundleRoot} and no default toolkit installed; restore visser.lock.json from version control, or pass --dev-toolkit DIR (\`visser init\` is only for a new document)`, EXIT.unavailable);
+      }
+    } else {
+      const found = resolveDigest({
+        digest: locked,
+        repoRoot: findRepositoryRoot(bundleRoot),
+        toolkitDir,
+        ownRelease: own,
+        ...(opts.env ? { env: opts.env } : {}),
+        origin: lock?.origin,
+        version: lock?.version,
+      });
+      selection = { release: found.release, development: false, warnings: [], source: found.source };
     }
-    const found = resolveDigest({
-      digest: locked,
-      repoRoot: findRepositoryRoot(bundleRoot),
-      toolkitDir,
-      ownRelease: own,
-      ...(opts.env ? { env: opts.env } : {}),
-      origin: lock?.origin,
-      version: lock?.version,
-    });
-    selection = { release: found.release, development: false, warnings: [], source: found.source };
   }
   if (own) {
     const ownRelease = selection.release.dir === resolve(own) ? selection.release : verifyRelease(own);

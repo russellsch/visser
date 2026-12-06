@@ -6,7 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { loadBundle, type LoadedBundle } from '../../../core/src/model/bundle.ts';
 import { CompileError, compileDocument, workerLayout, type CompileResult } from '../../../core/src/compiler/index.ts';
 import { createHash } from 'node:crypto';
-import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, stringFlag } from '../cli-util.ts';
+import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, resolveDocPath, stringFlag } from '../cli-util.ts';
+import { assignMissingIds } from './ids-assign.ts';
 import { resolveForDocument, type ToolkitSelection } from '../toolkit.ts';
 import { bindExtensions } from '../../../core/src/extensions/registry.ts';
 import { canonicalJSON, HashError } from '../../../core/src/model/hash.ts';
@@ -149,9 +150,10 @@ export function repoRootFor(start: string): string {
 
 export async function buildDocument(args: ParsedArgs): Promise<BuildOutcome> {
   const doc = args.positional[0];
-  if (!doc) throw new CliError('E_USAGE', 'usage: visser build DOC [--out DIR] [--toolkit-dir DIR | --dev-toolkit DIR]', EXIT.invalid);
-  const indexPath = resolve(doc);
+  if (!doc) throw new CliError('E_USAGE', 'usage: visser build DOC [--out DIR] [--assign-ids] [--toolkit-dir DIR | --dev-toolkit DIR]', EXIT.invalid);
+  const indexPath = resolveDocPath(doc);
   if (!existsSync(indexPath)) throw new CliError('E_SOURCE_UNAVAILABLE', `cannot read ${doc}`, EXIT.unavailable);
+  if (args.flags.get('assign-ids') === true) assignMissingIds(indexPath);
   const bundle = loadBundle(indexPath);
   const code = exitCodeFor(bundle.diagnostics);
   printDiagnostics(bundle.diagnostics.filter((d) => d.severity === 'warning'), false);

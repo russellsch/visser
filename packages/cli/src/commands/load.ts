@@ -6,7 +6,7 @@ import type { Diagnostic, ParsedSource, TargetRecord } from '../../../core/src/t
 import { parseSource } from '../../../core/src/syntax/index.ts';
 import { validateAgainst } from '../../../core/src/model/schemas.ts';
 import { buildTargetRecords } from '../../../core/src/model/targets.ts';
-import { CliError, EXIT } from '../cli-util.ts';
+import { CliError, EXIT, resolveDocPath } from '../cli-util.ts';
 
 export type LoadedDocument = {
   parsed: ParsedSource;
@@ -16,19 +16,20 @@ export type LoadedDocument = {
 
 export function loadDocument(doc: string | undefined): LoadedDocument {
   if (!doc) throw new CliError('E_USAGE', 'a document path is required', EXIT.invalid);
+  const resolved = resolveDocPath(doc);
   let bytes: Buffer;
   try {
-    bytes = readFileSync(doc);
+    bytes = readFileSync(resolved);
   } catch {
     throw new CliError('E_SOURCE_UNAVAILABLE', `cannot read ${doc}`, EXIT.unavailable);
   }
-  const parsed = parseSource(new Uint8Array(bytes), basename(doc));
+  const parsed = parseSource(new Uint8Array(bytes), basename(resolved));
   const diagnostics = [...parsed.diagnostics];
   if (!diagnostics.some((d) => d.severity === 'error' && d.code === 'E_SYNTAX' && d.startLine === 1)) {
     const result = validateAgainst('frontmatter', parsed.frontmatter);
     if (!result.ok) {
       for (const error of result.errors) {
-        diagnostics.push({ code: 'E_SYNTAX', severity: 'error', message: `frontmatter ${error}`, path: basename(doc), startLine: 1 });
+        diagnostics.push({ code: 'E_SYNTAX', severity: 'error', message: `frontmatter ${error}`, path: basename(resolved), startLine: 1 });
       }
     }
   }
