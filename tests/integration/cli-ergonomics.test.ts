@@ -156,4 +156,46 @@ describe('CLI ergonomics & actionable diagnostics', () => {
     const err = parseSource(new TextEncoder().encode(bad), 'index.md');
     expect(err.diagnostics.some((d) => d.code === 'E_SYNTAX')).toBe(true);
   });
+
+  it('install --scope user --default links ~/.local/bin/visser and runs directly without node', () => {
+    const { home, env, shim } = setupHome('local-bin');
+    const binLink = join(home, '.local', 'bin', 'visser');
+    expect(lstatSync(binLink).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(binLink)).toBe(shim);
+    const direct = spawnSync(binLink, ['--version'], { encoding: 'utf8', env });
+    expect(direct.status, direct.stderr).toBe(0);
+    expect(direct.stdout).toContain('visser ');
+  });
+
+  it('npm install -g <release-tgz> installs a working global visser binary with zero prior VISSER_HOME setup', () => {
+    const repoRoot = new URL('../..', import.meta.url).pathname;
+    const tgz = join(repoRoot, 'dist', 'visser-0.0.0.tgz');
+    if (!existsSync(tgz)) {
+      const pack = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'pack-npm.mjs')], { encoding: 'utf8', cwd: repoRoot });
+      expect(pack.status, pack.stderr).toBe(0);
+    }
+    expect(existsSync(tgz)).toBe(true);
+    const root = mkdtempSync(join(work, 'npm-global-'));
+    const prefix = join(root, 'prefix');
+    const emptyHome = join(root, 'home');
+    mkdirSync(emptyHome, { recursive: true });
+    const env = { ...process.env, HOME: emptyHome, VISSER_HOME: join(emptyHome, '.visser') };
+    const installed = spawnSync('npm', ['install', '-g', '--prefix', prefix, tgz], { encoding: 'utf8', env, cwd: root });
+    expect(installed.status, installed.stderr).toBe(0);
+    const visserBin = join(prefix, 'bin', 'visser');
+    expect(existsSync(visserBin)).toBe(true);
+
+    // Works immediately on an empty VISSER_HOME with no `visser install` step.
+    const ver = spawnSync(visserBin, ['--version'], { encoding: 'utf8', env, cwd: root });
+    expect(ver.status, ver.stderr).toBe(0);
+    expect(ver.stdout).toContain('visser ');
+
+    const docDir = join(root, 'quick-doc');
+    const init = spawnSync(visserBin, ['init', docDir, '--no-lock', '--kind', 'teaching', '--title', 'Quick'], { encoding: 'utf8', env, cwd: root });
+    expect(init.status, init.stderr).toBe(0);
+    const outHtml = join(root, 'quick.html');
+    const exp = spawnSync(visserBin, ['export', docDir, '--assign-ids', '--out', outHtml], { encoding: 'utf8', env, cwd: root });
+    expect(exp.status, exp.stderr).toBe(0);
+    expect(existsSync(outHtml)).toBe(true);
+  });
 });

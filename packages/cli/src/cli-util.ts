@@ -38,6 +38,7 @@ const BOOLEAN_FLAGS = new Set([
   'include-source', 'allow-layout-fallback', 'allow-extension-fallback',
   'allow-alternates', 'allow-external-gitdir', 'cache-private', 'watch',
   'verify-origins', 'revoke', 'assign-ids', 'acknowledge-stale', 'acknowledge-body-change',
+  'no-bin-link',
 ]);
 
 export function parseArgs(args: string[]): ParsedArgs {

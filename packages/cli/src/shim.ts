@@ -21,7 +21,7 @@
 // The shim forwards SIGINT, SIGTERM, and SIGHUP to the toolkit process, so
 // stopping the shim by its PID also stops `serve`.
 import { spawn } from 'node:child_process';
-import { lstatSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { constants } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { HashError } from '../../core/src/model/hash.ts';
@@ -128,6 +128,20 @@ function noDefault(): never {
   throw new CliError('E_TOOLKIT_MISSING', 'no toolkit selected: this command names no document, and there is no workspace or user default toolkit. Pass --toolkit-dir PATH, or install a toolkit as the user default (visser install ... --scope user --default)', EXIT.unavailable);
 }
 
+/** An npm-installed global package carries a verified `release/` beside `bin/shim.cjs`. */
+function bundledPackageRelease(): VerifiedRelease | undefined {
+  const entry = process.argv[1];
+  if (!entry) return undefined;
+  let candidate: string;
+  try {
+    candidate = join(dirname(realpathSync(entry)), '..', 'release');
+  } catch {
+    return undefined;
+  }
+  if (!existsSync(join(candidate, 'release.json'))) return undefined;
+  return verifyRelease(candidate);
+}
+
 /** Select and verify the toolkit whose CLI runs this command. */
 export function selectToolkit(argv: string[], env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): VerifiedRelease {
   const [command, ...rest] = argv;
@@ -174,7 +188,11 @@ export function selectToolkit(argv: string[], env: NodeJS.ProcessEnv = process.e
   }
   if (!userCommand) {
     const digest = workspaceDefault(repoRoot) ?? readDefaultPointer(env);
-    if (!digest) noDefault();
+    if (!digest) {
+      const bundled = bundledPackageRelease();
+      if (bundled) return bundled;
+      noDefault();
+    }
     return resolveDigest({ digest, repoRoot, env }).release;
   }
   // A user-level command. `install --from-dir DIR` needs no default at all:
@@ -184,6 +202,8 @@ export function selectToolkit(argv: string[], env: NodeJS.ProcessEnv = process.e
   try {
     const digest = readDefaultPointer(env);
     if (digest) return resolveDigest({ digest, env }).release;
+    const bundled = bundledPackageRelease();
+    if (bundled) return bundled;
     reason = `there is no default toolkit (${join(visserHome(env), 'default')})`;
   } catch (error) {
     if (!(error instanceof CliError)) throw error;

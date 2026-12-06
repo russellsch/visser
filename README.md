@@ -27,21 +27,53 @@ The release goes to `dist/release`.
 
 ## Install
 
-1. Install the release for your user, and make it the default toolkit:
+### From a GitHub Release (recommended for other machines)
 
-   ```sh
-   node dist/release/bin/visser.cjs install --from-dir dist/release --scope user --default
-   ```
-
-2. Run all later commands through the user shim at `~/.visser/bin/visser.cjs`. A later install replaces the shim only with `--default`. If `VISSER_HOME` is set, the shim is at `$VISSER_HOME/bin/visser.cjs`.
-
-The installer does not change `PATH` or your shell startup files. To type `visser`, add this line to your shell startup file:
+Install the packed npm release tarball directly from GitHub Releases (no public npm registry account or local checkout needed):
 
 ```sh
-alias visser='node ~/.visser/bin/visser.cjs'
+npm install -g https://github.com/OWNER/REPO/releases/download/vVERSION/visser-VERSION.tgz
 ```
 
-If you set `VISSER_HOME`, use an absolute path. Run `visser --help` for the commands and `visser --version` for the toolkit version.
+This puts `visser` directly on your `PATH` (working in both interactive terminals and non-interactive agent subshells like Claude Code and Codex). The bundled shim uses its own verified `release/` directory by default and still honors `visser.lock.json` or `~/.visser/default` when present.
+
+To build the `.tgz` tarball and its `.sha256` file for a release from a source checkout:
+
+```sh
+npm ci
+npm run build
+npm run release:npm
+```
+
+The tarball goes to `dist/visser-VERSION.tgz`.
+
+### From a local checkout
+
+Build and install the release for your user in one command:
+
+```sh
+npm ci
+npm run install:local
+```
+
+This builds `dist/release`, installs it into `~/.visser` as your default toolkit, and links `~/.local/bin/visser -> ~/.visser/bin/visser.cjs` (pass `--bin-dir DIR` to choose another bin directory, or `--no-bin-link` to skip the link). The installer never edits shell startup files; if `~/.local/bin` is not in your `PATH`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile.
+
+To run the install step manually instead of `npm run install:local`:
+
+```sh
+node dist/release/bin/visser.cjs install --from-dir dist/release --scope user --default
+```
+
+### Link the agent skill (Claude Code & Codex)
+
+After installing, link the bundled skill so Claude Code and Codex can discover Visser from any repository:
+
+```sh
+visser skill link --host all
+visser doctor
+```
+
+Run `visser --help` for the commands and `visser --version` for the toolkit version. If you set `VISSER_HOME`, use an absolute path; the shim lives at `$VISSER_HOME/bin/visser.cjs`.
 
 If the default toolkit is missing, install it again with the release's own CLI:
 
@@ -49,12 +81,12 @@ If the default toolkit is missing, install it again with the release's own CLI:
 node dist/release/bin/visser.cjs install --from-dir dist/release --scope user --default
 ```
 
-To remove a toolkit, delete its folder, for example `rm -rf ~/.visser/toolchains/DIGEST`. `visser doctor` lists the installed toolkits and prints the removal command for leftovers of an interrupted install.
+To remove a toolkit, delete its folder, for example `rm -rf ~/.visser/toolchains/DIGEST`. `visser doctor` lists the installed toolkits, flags dangling skill symlinks, and prints the removal command for leftovers of an interrupted install.
 
-Other sources:
+Other install sources:
 
-- `install --archive FILE [--sha256 DIGEST]` installs a packed release (`npm run release:pack`).
-- `install --from-release OWNER/REPO --version VERSION --sha256 DIGEST` downloads a GitHub release and checks its digest before it extracts the archive.
+- `visser install --archive FILE [--sha256 DIGEST] --scope user --default` installs a packed release (`npm run release:pack`).
+- `visser install --from-release OWNER/REPO --version VERSION --sha256 DIGEST --scope user --default` downloads a GitHub release archive and checks its digest before extracting.
 
 ## Upgrade guide
 
@@ -76,9 +108,7 @@ Build and install the new release:
 
 ```sh
 npm ci
-npm run build
-node dist/release/bin/visser.cjs install \
-  --from-dir dist/release --scope user --default
+npm run install:local
 ```
 
 Copy the `toolkit digest` from the install output. Then preview the document
@@ -222,6 +252,7 @@ A reference packet is a small YAML record. It identifies one target by document 
 
 The skill for agents is in `skills/visser-visual-explain/SKILL.md`. The installed toolkit holds a copy.
 
+- `visser skill link --host all` links the skill into Claude Code (`~/.claude/skills/`) and Codex (`~/.codex/skills/`).
 - `visser skill show` prints the pinned skill and the paths to its guides.
 - `visser catalogue list` lists the explanation patterns.
 - `visser catalogue show NAME --part template` prints a template for one pattern.

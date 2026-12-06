@@ -8,10 +8,10 @@
 // Test seams (§12.5): VISSER_TEST_API_BASE replaces https://api.github.com
 // (it then receives the token), and VISSER_TEST_CA_FILE adds a CA to the
 // trusted roots. Both print a warning to stderr when they are set.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync } from 'node:fs';
+import { delimiter, join, resolve, sep } from 'node:path';
 import { HashError } from '../../../core/src/model/hash.ts';
-import { installFromRelease, installRelease, type InstallResult } from '../../../core/src/distribution/index.ts';
+import { installFromRelease, installRelease, visserHome, type InstallResult } from '../../../core/src/distribution/index.ts';
 import { findRepoRoot } from '../../../core/src/references/registry.ts';
 import { CliError, EXIT, exitCodeFor, type ParsedArgs, printDiagnostics, printJson, stringFlag } from '../cli-util.ts';
 
@@ -37,6 +37,33 @@ function testSeams(): { apiBase?: string; extraCa?: string[] } {
     }
   }
   return out;
+}
+
+function linkUserBin(shimPath: string, args: ParsedArgs): { linked?: string; warning?: string; pathHint?: string } {
+  if (args.flags.get('no-bin-link') === true) return {};
+  const explicitBin = stringFlag(args, 'bin-dir');
+  const home = process.env['HOME'];
+  if (!explicitBin) {
+    if (!home) return {};
+    const vHome = resolve(visserHome());
+    const rHome = resolve(home);
+    if (vHome !== rHome && !vHome.startsWith(rHome + sep)) return {};
+  }
+  const binDir = resolve(explicitBin ?? join(home!, '.local', 'bin'));
+  const dest = join(binDir, 'visser');
+  let existing;
+  try { existing = lstatSync(dest); } catch { existing = undefined; }
+  if (existing) {
+    if (!existing.isSymbolicLink()) {
+      return { warning: `${dest} exists and is not a symbolic link; left unchanged` };
+    }
+    unlinkSync(dest);
+  }
+  mkdirSync(binDir, { recursive: true });
+  symlinkSync(shimPath, dest);
+  const pathDirs = (process.env['PATH'] ?? '').split(delimiter).map((d) => (d ? resolve(d) : ''));
+  const pathHint = pathDirs.includes(binDir) ? undefined : `${binDir} is not in PATH; add \`export PATH="${binDir}:$PATH"\` to your shell profile`;
+  return { linked: dest, ...(pathHint ? { pathHint } : {}) };
 }
 
 export async function runInstall(args: ParsedArgs): Promise<number> {
@@ -82,6 +109,9 @@ export async function runInstall(args: ParsedArgs): Promise<number> {
         ...(archive !== undefined ? { archive: resolve(archive) } : {}),
         ...(sha256 !== undefined ? { archiveSha256: sha256 } : {}),
       });
+    const binLink = result.scope === 'user' && result.default && result.shim
+      ? linkUserBin(result.shim, args)
+      : {};
     if (json) {
       printJson('install', result);
     } else {
@@ -93,8 +123,11 @@ export async function runInstall(args: ParsedArgs): Promise<number> {
         `  path: ${result.path}`,
         '  trusted in the user trust store',
         ...(result.shim ? [`  user shim: ${result.shim}`] : result.shimReplaced === false ? ['  user shim: kept (replaced only with --default or when there is none)'] : []),
+        ...(binLink.linked ? [`  command link: ${binLink.linked} -> ${result.shim}`] : []),
+        ...(binLink.warning ? [`  warning: ${binLink.warning}`] : []),
         ...(result.default ? ['  set as the user default toolkit'] : []),
-        `run: ${result.invocation}`,
+        `run: ${binLink.linked ? 'visser' : result.invocation}`,
+        ...(binLink.pathHint ? [`note: ${binLink.pathHint}`] : []),
         'PATH and shell startup files were not changed.',
       ];
       process.stdout.write(lines.join('\n') + '\n');

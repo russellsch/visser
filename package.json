@@ -20,7 +20,9 @@
     "test:clean-machine": "node scripts/clean-machine.mjs",
     "test:offline": "node scripts/check-offline.mjs",
     "test:budgets": "node scripts/check-budgets.mjs",
-    "release:pack": "node scripts/release.mjs"
+    "release:pack": "node scripts/release.mjs",
+    "release:npm": "node scripts/pack-npm.mjs",
+    "install:local": "npm run build && node dist/release/bin/visser.cjs install --from-dir dist/release --scope user --default"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
